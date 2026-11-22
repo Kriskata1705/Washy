@@ -1,8 +1,11 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
 
+from app.core.database import get_db
+from app.services.forecast_cache import get_forecast_cached
 from app.services.wash_score import DayScore, calculate_wash_scores
 from app.services.weather import WeatherServiceError, fetch_forecast
 
@@ -20,10 +23,13 @@ def get_forecast(
     lon: float = Query(..., ge=22.3, le=28.7, description="Longitude (Bulgaria only)"),
     # Optional user setting; default True = consider 24/7 car washes
     include_night: bool = Query(True, description="Also consider night hours (24/7 car washes)"),
+    # Database session for the forecast cache (same Depends as in /health)
+    db: Session = Depends(get_db),
 ):
     """Wash Score for each of the next 7 days, with the best hour and reasons."""
     try:
-        raw = fetch_forecast(lat, lon)
+        # Uses the cached forecast for this grid cell when it is fresh
+        raw = get_forecast_cached(db, lat, lon)
     except WeatherServiceError:
         # 502 Bad Gateway: our API works, but the external service it depends on failed
         raise HTTPException(status_code=502, detail="Weather service unavailable")
