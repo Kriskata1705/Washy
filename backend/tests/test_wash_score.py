@@ -1,0 +1,237 @@
+from datetime import date, datetime, timedelta
+
+from app.services.wash_score import (
+    DAYTIME_HOURS,
+    calculate_wash_scores,
+    parse_hourly,
+    score_hour,
+)
+
+# All fake forecasts start at midnight on this day and last 7 days,
+# exactly like the real Open-Meteo response.
+START = datetime(2026, 11, 16, 0, 0)
+HOURS_IN_WEEK = 7 * 24
+
+
+# Helpers that build fake Open-Meteo responses
+
+
+def make_raw(temperature: float = 12.0, wind: float = 5.0) -> dict:
+    """Build a fake 7-day forecast: dry, mild and calm unless we change it."""
+    times = [START + timedelta(hours=i) for i in range(HOURS_IN_WEEK)]
+    return {
+        "hourly": {
+            # Same text format Open-Meteo uses, e.g. "2026-11-16T08:00"
+            "time": [t.strftime("%Y-%m-%dT%H:%M") for t in times],
+            "temperature_2m": [temperature] * HOURS_IN_WEEK,
+            "precipitation_probability": [0] * HOURS_IN_WEEK,
+            "precipitation": [0.0] * HOURS_IN_WEEK,
+            "wind_speed_10m": [wind] * HOURS_IN_WEEK,
+        }
+    }
+
+
+def add_rain(raw: dict, day: int, probability: int = 90, mm: float = 1.0) -> dict:
+    """Make the whole given day (0 = first day of the forecast) rainy."""
+    for i in range(day * 24, (day + 1) * 24):
+        raw["hourly"]["precipitation_probability"][i] = probability
+        raw["hourly"]["precipitation"][i] = mm
+    return raw
+
+
+def score_for(results, day_index: int):
+    """Return the DayScore for the given day (0 = first day of the forecast)."""
+    return results[day_index]
+
+
+def reason_codes(day_score) -> list[str]:
+    """Only the codes of the reasons, which makes assertions short and readable."""
+    return [reason.code for reason in day_score.reasons]
+
+
+#parse_hourly
+
+
+def test_parse_hourly_creates_one_object_per_hour():
+    hours = parse_hourly(make_raw())
+    assert len(hours) == HOURS_IN_WEEK
+    assert hours[0].time == START
+    assert hours[-1].time == START + timedelta(hours=HOURS_IN_WEEK - 1)
+
+
+def test_parse_hourly_turns_missing_values_into_zero():
+    raw = make_raw()
+    # Open-Meteo sometimes returns null (None in Python) for a value
+    raw["hourly"]["precipitation_probability"][0] = None
+    raw["hourly"]["precipitation"][0] = None
+    first_hour = parse_hourly(raw)[0]
+    assert first_hour.precipitation_probability == 0
+    assert first_hour.precipitation == 0.0
+
+
+#Basic scoring
+
+
+def test_dry_calm_week_gives_a_perfect_first_day():
+    results = calculate_wash_scores(make_raw(), now=START)
+    first_day = score_for(results, 0)
+    assert first_day.score == 100
+    assert "dry_ahead" in reason_codes(first_day)
+    assert first_day.confidence == "high"
+
+
+def test_returns_one_result_per_forecast_day():
+    results = calculate_wash_scores(make_raw(), now=START)
+    assert len(results) == 7
+    assert [r.date for r in results] == [date(2026, 11, 16) + timedelta(days=d) for d in range(7)]
+
+
+def test_freezing_blocks_washing():
+    results = calculate_wash_scores(make_raw(temperature=-2.0), now=START)
+    first_day = score_for(results, 0)
+    assert first_day.score == 0
+    assert reason_codes(first_day) == ["freezing"]
+
+
+def test_rain_tomorrow_gives_a_low_score():
+    raw = add_rain(make_raw(), day=1, probability=90)
+    # Daytime only: the best hour is 08:00, so the rain starting at midnight
+    # falls inside the first 24 hours after washing (days_ahead == 1).
+    # (With night hours allowed, washing at 00:00 would push it to day 2.)
+    first_day = score_for(
+        calculate_wash_scores(raw, now=START, include_night=False), 0
+    )
+
+    assert first_day.score < 40
+    rain = next(r for r in first_day.reasons if r.code == "rain_risk")
+    assert rain.value == 90
+    assert rain.days_ahead == 1
+
+
+def test_rain_far_ahead_hurts_less_than_rain_tomorrow():
+    rain_tomorrow = add_rain(make_raw(), day=1)
+    rain_in_four_days = add_rain(make_raw(), day=4)
+
+    score_tomorrow = score_for(calculate_wash_scores(rain_tomorrow, now=START), 0).score
+    score_later = score_for(calculate_wash_scores(rain_in_four_days, now=START), 0).score
+
+    assert score_later > score_tomorrow
+
+
+def test_rain_in_the_last_hours_means_wet_roads():
+    raw = make_raw()
+    # Rain from 02:00 to 07:00 on the first day; the day after is dry
+    for i in range(2, 8):
+        raw["hourly"]["precipitation"][i] = 0.5
+
+    # Check washing exactly at 08:00, right after the rain. (calculate_wash_scores
+    # would avoid this and pick a later hour, which is the correct behaviour.)
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    assert "wet_roads" in [reason.code for reason in reasons]
+    assert score == 90  # dry ahead, only the -10 wet roads penalty
+
+
+def test_strong_wind_lowers_the_score():
+    calm = score_for(calculate_wash_scores(make_raw(wind=5.0), now=START), 0)
+    windy = score_for(calculate_wash_scores(make_raw(wind=35.0), now=START), 0)
+
+    assert windy.score < calm.score
+    assert "strong_wind" in reason_codes(windy)
+
+
+# Day and night
+
+
+def test_daytime_is_preferred_when_the_weather_is_the_same():
+    first_day = score_for(calculate_wash_scores(make_raw(), now=START), 0)
+
+    # Night hours get a small penalty, so the earliest daytime hour wins
+    assert first_day.best_hour == DAYTIME_HOURS[0]
+
+
+def test_night_is_chosen_when_it_is_clearly_better():
+    raw = make_raw()
+    # Heavy rain during the whole daytime of the first day (08:00-17:00),
+    # dry before and after. Washing in the morning means rain right after;
+    # washing in the evening after the rain is clearly better.
+    for i in range(8, 18):
+        raw["hourly"]["precipitation_probability"][i] = 95
+        raw["hourly"]["precipitation"][i] = 2.0
+
+    first_day = score_for(calculate_wash_scores(raw, now=START, include_night=True), 0)
+
+    # 18:00 is the first hour after the rain; it counts as night
+    assert first_day.best_hour == 18
+    assert "night_wash" in reason_codes(first_day)
+
+
+def test_daytime_only_setting_never_suggests_night_hours():
+    results = calculate_wash_scores(make_raw(), now=START, include_night=False)
+
+    for day_score in results:
+        assert day_score.best_hour in DAYTIME_HOURS
+
+
+def test_past_hours_are_not_suggested():
+    # It is 15:30 on the first day: earlier hours are no longer possible
+    now = START + timedelta(hours=15, minutes=30)
+    first_day = score_for(calculate_wash_scores(make_raw(), now=now), 0)
+
+    assert first_day.best_hour >= 16
+
+
+def test_too_late_today_when_all_hours_have_passed():
+    # Daytime-only user, and it is already 20:00
+    now = START + timedelta(hours=20)
+    first_day = score_for(
+        calculate_wash_scores(make_raw(), now=now, include_night=False), 0
+    )
+
+    assert first_day.best_hour is None
+    assert reason_codes(first_day) == ["too_late_today"]
+
+
+# Clean days
+
+
+def test_clean_days_counts_dry_days_until_rain():
+    # Wash on day 0; days 1 and 2 dry; rain on day 3 and later
+    raw = make_raw()
+    for day in range(3, 7):
+        add_rain(raw, day=day)
+
+    first_day = score_for(calculate_wash_scores(raw, now=START, include_night=False), 0)
+
+    # Washing at 08:00 on day 0: the 24-hour blocks after it are dry until
+    # the block that reaches into day 3, so the car stays clean for 2 full days
+    assert first_day.clean_days == 2
+    assert first_day.clean_days_is_minimum is False
+
+
+def test_clean_days_is_minimum_when_no_rain_is_forecast():
+    first_day = score_for(calculate_wash_scores(make_raw(), now=START), 0)
+
+    assert first_day.clean_days_is_minimum is True
+    assert first_day.clean_days >= 6
+
+
+# End of the forecast
+
+
+def test_confidence_drops_towards_the_end_of_the_forecast():
+    results = calculate_wash_scores(make_raw(), now=START)
+
+    assert results[0].confidence == "high"
+    assert results[-1].confidence == "low"
+
+
+def test_unknown_weather_is_not_treated_as_dry():
+    # In a completely dry week the last day sees almost no forecast after it.
+    # It must NOT get a perfect score just because no rain is visible.
+    results = calculate_wash_scores(make_raw(), now=START)
+
+    assert results[-1].score < results[0].score
+    assert "limited_forecast" in reason_codes(results[-1])
+    # The assumed risk must not be reported as real rain
+    assert "rain_risk" not in reason_codes(results[-1])
