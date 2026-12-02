@@ -1,0 +1,163 @@
+# Washy
+
+**When should I wash my car?** Washy reads the 7-day weather forecast for where you are
+and tells you the best day and hour to wash your car, so it stays clean as long as possible.
+
+Every day gets a **Wash Score from 0 to 100**, with a best hour and plain-language reasons
+("Dry weather in the coming days", "70% chance of rain on the 2nd day after washing").
+
+Washy is an iOS app (SwiftUI) with a Python backend (FastAPI + PostgreSQL). It currently works
+for locations in **Bulgaria**, and the app's interface is in Bulgarian.
+
+<!-- Screenshots: replace these placeholders with real images, e.g. docs/screenshots/main.png -->
+| Best day | 7-day forecast | Location fallback |
+|:---:|:---:|:---:|
+| _screenshot coming soon_ | _screenshot coming soon_ | _screenshot coming soon_ |
+
+## Features
+
+- **Wash Score 0–100** for each of the next 7 days, with the best hour to wash
+- **Reasons** behind every score: rain risk, expected rain, wet roads, wind, frost, night washing
+- **Clean days**: how many full dry days follow the suggested wash ("stays clean at least 5 days")
+- **Confidence** (high / medium / low): days near the end of the forecast are marked as less certain
+  and are never picked as the main recommendation
+- **Frost protection**: washing is blocked at 0 °C or below (water freezes on locks and seals)
+- **Your location** via GPS, with a Sofia fallback when permission is denied or you are outside Bulgaria
+- **Night washing setting** for 24/7 car washes, remembered on the phone
+- **Pull to refresh**, loading and error states, dark mode, no account needed
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A["iOS app<br/>SwiftUI"] -- "GET /api/v1/forecast<br/>lat, lon, include_night" --> B["FastAPI<br/>Wash Score"]
+    B -- "fresh forecast?" --> C[("PostgreSQL<br/>forecast cache")]
+    B -- "cache miss" --> D["Open-Meteo<br/>weather API"]
+    E["APScheduler<br/>every 10 min"] -- "refresh active cells" --> D
+    E --> C
+```
+
+- **One forecast per grid cell.** Bulgaria is split into 0.1° × 0.1° cells (about 11 × 8 km).
+  Everyone in the same cell shares one cached forecast, so Open-Meteo is called once per cell
+  per hour instead of once per request.
+- **Background refresh.** Every 10 minutes a job re-downloads forecasts for cells that someone
+  requested in the last 24 hours, so users almost never wait for the weather service.
+- **Graceful fallback.** If Open-Meteo is down, the API serves the last cached forecast
+  instead of an error.
+- **The phone only translates.** The API returns reason *codes* (`rain_risk`, `freezing`, ...);
+  the app turns them into localized sentences.
+
+## How the Wash Score works
+
+For every candidate hour of a day (all day, or 08:00–18:00 when night washing is off),
+the backend starts from 100 and subtracts penalties:
+
+| Factor | Penalty |
+|---|---|
+| Rain probability in the next 5 days, as 24-hour blocks weighted 1.0 / 0.7 / 0.45 / 0.3 / 0.15 (the worst weighted block counts) | up to −70 |
+| Expected precipitation in mm, weighted the same way | up to −20 |
+| Rain in the last 6 hours (wet, muddy roads) | −10 |
+| Wind ≥ 20 km/h / ≥ 30 km/h (dust on a clean car) | −5 / −10 |
+| Night hours (slower drying, morning dew) | −5 |
+| Temperature ≤ 0 °C | score is 0 |
+
+The day's score is its best hour (the earliest one on ties). Days past the end of the
+forecast are treated as *unknown*, not as dry, so they get a moderate assumed rain risk.
+The algorithm lives in [`backend/app/services/wash_score.py`](backend/app/services/wash_score.py)
+and is covered by unit tests.
+
+## Tech stack
+
+| | |
+|---|---|
+| **iOS** | Swift, SwiftUI, Observation (`@Observable`), async/await, CoreLocation, MapKit · iOS 26+ |
+| **Backend** | Python 3.14, FastAPI, Pydantic Settings, httpx, APScheduler |
+| **Database** | PostgreSQL 17 (Docker), SQLAlchemy 2, Alembic migrations |
+| **Data** | [Open-Meteo](https://open-meteo.com/) hourly forecast |
+| **Tests** | pytest |
+
+## Run it locally
+
+You need Docker, Python 3.14 and Xcode 27 (for the iOS app).
+
+**1. Database**
+
+```bash
+cp .env.example .env          # then set your own password in .env
+docker compose up -d          # starts PostgreSQL on localhost:5432
+```
+
+**2. Backend**
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head          # creates the tables
+uvicorn app.main:app --reload # API on http://127.0.0.1:8000, docs at /docs
+```
+
+Try it:
+
+```bash
+curl "http://127.0.0.1:8000/api/v1/forecast?lat=42.70&lon=23.32"
+```
+
+```json
+[
+  {
+    "date": "2026-12-03",
+    "score": 96,
+    "best_hour": 14,
+    "clean_days": 5,
+    "clean_days_is_minimum": true,
+    "confidence": "high",
+    "reasons": [{ "code": "dry_ahead", "value": null, "days_ahead": null }]
+  }
+]
+```
+
+**3. Tests**
+
+```bash
+cd backend
+pytest
+```
+
+**4. iOS app**
+
+Open `ios/Washy/Washy.xcodeproj` in Xcode, choose an iPhone simulator and press **⌘R**.
+The simulator reaches the backend at `127.0.0.1:8000`. To try other places, set a location in
+the simulator via **Features → Location → Custom Location…**
+
+## Project structure
+
+```
+backend/
+  app/
+    main.py             FastAPI app, health check, scheduler start/stop
+    routers/            HTTP endpoints
+    services/           Wash Score, weather client, forecast cache, background refresh
+    models/             SQLAlchemy models
+    core/               settings (.env), database session, scheduler
+  alembic/              database migrations
+  tests/                pytest unit tests
+ios/Washy/Washy/
+  ContentView.swift     screens: best day, 7-day list, error state, settings menu
+  ForecastViewModel.swift   screen state, location + forecast loading
+  ForecastService.swift     API client
+  LocationService.swift     GPS location and city name
+  DayScore.swift            data model matching the API's JSON
+  ReasonText.swift          reason codes → Bulgarian sentences
+docker-compose.yml      PostgreSQL for local development
+```
+
+## Roadmap
+
+- [ ] Manual city search
+- [ ] Hourly chart for a selected day
+- [ ] Car wash map
+- [ ] "Tomorrow is a great day to wash" notifications
+- [ ] Home screen widget
+- [ ] English interface
