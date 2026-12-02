@@ -1,8 +1,9 @@
+import CoreLocation
 import Foundation
 import Observation
 
 // Holds the screen's data and loads it from the server.
-// @Observable: whenever "state" changes, SwiftUI redraws the views that use it.
+// @Observable: whenever a property changes, SwiftUI redraws the views that use it.
 @Observable
 final class ForecastViewModel {
     // The screen is always in exactly one of these situations.
@@ -14,21 +15,29 @@ final class ForecastViewModel {
         case failed(String)
     }
 
+    // Where the shown forecast is for, and why, if it is not the user's location
+    struct Place {
+        var name: String?    // "Пловдив"; nil while unknown
+        var note: String?    // e.g. "Нямаме достъп до местоположението…"; nil when all is fine
+    }
+
     private(set) var state: State = .loading  // views can read it, only we can change it
+    private(set) var place = Place()
 
     private let service = ForecastService()
-
-    // Fixed location for now (Sofia center); CoreLocation comes later
-    private let latitude = 42.6977
-    private let longitude = 23.3219
+    private let locationService = LocationService()
 
     func load() async {
         // Show the spinner only the first time (or after an error). On pull-to-refresh
         // the old days stay on screen: replacing the list with a spinner would remove
         // the view that started the refresh, and SwiftUI would cancel the request.
         if case .loaded = state {} else { state = .loading }
+
+        let (coordinate, newPlace) = await resolveLocation()
+
         do {
-            let days = try await service.fetchForecast(latitude: latitude, longitude: longitude)
+            let days = try await service.fetchForecast(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            place = newPlace
             state = .loaded(days)
         } catch is CancellationError {
             // The screen went away mid-request: nothing to show, keep the old state
@@ -40,6 +49,27 @@ final class ForecastViewModel {
             state = .failed("Сървърът върна неочакван отговор.")
         } catch {
             state = .failed("Няма връзка със сървъра.")
+        }
+    }
+
+    // The user's location when we have it and it is inside Bulgaria; Sofia otherwise.
+    // Never fails: a missing location must not block the forecast.
+    private func resolveLocation() async -> (CLLocationCoordinate2D, Place) {
+        let fallbackName = "София"
+        do {
+            let location = try await locationService.currentLocation()
+            guard LocationService.isInBulgaria(location.coordinate) else {
+                return (LocationService.sofia,
+                        Place(name: fallbackName, note: "Washy работи само в България, затова показваме София."))
+            }
+            let name = await locationService.placeName(for: location)
+            return (location.coordinate, Place(name: name ?? "Твоето местоположение", note: nil))
+        } catch LocationError.denied {
+            return (LocationService.sofia,
+                    Place(name: fallbackName, note: "Нямаме достъп до местоположението ти. Можеш да го разрешиш от Настройки."))
+        } catch {
+            return (LocationService.sofia,
+                    Place(name: fallbackName, note: "Не успяхме да намерим местоположението ти."))
         }
     }
 

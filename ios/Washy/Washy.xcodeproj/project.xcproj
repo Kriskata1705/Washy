@@ -39,6 +39,7 @@
         "DEVELOPMENT_TEAM": "W4MZY5Z85J",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_KEY_NSLocationWhenInUseUsageDescription": "Washy използва местоположението ти, за да покаже прогнозата за миене на колата там, където си.",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",

@@ -18,7 +18,7 @@ struct ContentView: View {
                         Task { await model.load() }
                     }
                 case .loaded(let days):
-                    ForecastView(days: days)
+                    ForecastView(days: days, place: model.place)
                         .refreshable { await model.load() }  // pull down to reload
                 }
             }
@@ -33,9 +33,23 @@ struct ContentView: View {
 
 struct ForecastView: View {
     let days: [DayScore]
+    var place = ForecastViewModel.Place()
 
     var body: some View {
         List {
+            // Where this forecast is for; plus why, if it isn't the user's location
+            Section {
+                if let name = place.name {
+                    Label(name, systemImage: place.note == nil ? "location.fill" : "location.slash")
+                        .font(.headline)
+                }
+                if let note = place.note {
+                    Text(note)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section {
                 if let best = ForecastViewModel.bestDay(in: days) {
                     BestDayCard(day: best)
@@ -187,7 +201,7 @@ func cleanDaysText(_ day: DayScore) -> String? {
 
 #Preview("Данни") {
     NavigationStack {
-        ForecastView(days: DayScore.examples)
+        ForecastView(days: DayScore.examples, place: .init(name: "Пловдив"))
             .navigationTitle("Washy")
     }
 }
