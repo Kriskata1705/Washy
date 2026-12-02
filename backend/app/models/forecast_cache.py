@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import DateTime, Float, UniqueConstraint
+from sqlalchemy import DateTime, Float, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base
@@ -20,3 +20,11 @@ class ForecastCache(Base):
     #when the forecast is downloaded
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     data: Mapped[dict] = mapped_column(JSONB)
+    # When a USER last asked for this cell. The background job refreshes only
+    # cells requested recently, and never updates this field itself
+    # (otherwise every cell would look "active" forever).
+    # server_default=func.now() fills existing rows with the current time
+    # when the column is added, so the NOT NULL rule does not break them.
+    last_requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

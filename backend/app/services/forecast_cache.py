@@ -21,16 +21,51 @@ def to_grid(lat: float, lon: float) -> tuple[float, float]:
     return round(lat, GRID_DECIMALS), round(lon, GRID_DECIMALS)
 
 
+def save_forecast(
+    db: Session, grid_lat: float, grid_lon: float, data: dict, *, mark_requested: bool
+) -> None:
+    """Insert or update ("upsert") the forecast of one grid cell.
+    mark_requested=True  -> a user asked for it: also update last_requested_at.
+    mark_requested=False -> the background job refreshed it: leave last_requested_at
+                            alone, so unused cells stop being refreshed after a while.
+    The "*" in the signature forces callers to write mark_requested=... by name,
+    which makes every call easy to read.
+    """
+    now = datetime.now(UTC)
+    # Values for a brand-new row (a new cell is always created by a user request)
+    new_row = {
+        "grid_lat": grid_lat,
+        "grid_lon": grid_lon,
+        "fetched_at": now,
+        "data": data,
+        "last_requested_at": now,
+    }
+    # Columns to change when the row for this cell already exists
+    changes = {"fetched_at": now, "data": data}
+    if mark_requested:
+        changes["last_requested_at"] = now
+
+    # One query for both cases, so two requests for the same cell at the same
+    # moment cannot create duplicate rows (the UniqueConstraint guarantees it)
+    statement = (
+        insert(ForecastCache)
+        .values(**new_row)
+        .on_conflict_do_update(index_elements=["grid_lat", "grid_lon"], set_=changes)
+    )
+    db.execute(statement)
+    db.commit()
+
+
 def get_forecast_cached(db: Session, lat: float, lon: float) -> dict:
     """Return the forecast for the cell, downloading it only when needed.
     1. Fresh entry in the cache (younger than CACHE_TTL) -> return it, no network call.
     2. Old or missing entry -> download from Open-Meteo and save it.
     3. Download failed but an old entry exists -> return the old one
        (a slightly outdated forecast is better than an error for the user).
+    In every case we remember that a user just asked for this cell.
     """
     grid_lat, grid_lon = to_grid(lat, lon)
     now = datetime.now(UTC)
-
     entry = db.scalar(
         select(ForecastCache).where(
             ForecastCache.grid_lat == grid_lat,
@@ -40,8 +75,9 @@ def get_forecast_cached(db: Session, lat: float, lon: float) -> dict:
 
     # 1) Cache hit: the saved forecast is still fresh
     if entry is not None and now - entry.fetched_at < CACHE_TTL:
+        entry.last_requested_at = now  # the cell is in use: keep it "active"
+        db.commit()
         return entry.data
-
     # 2) Cache miss or stale entry: download for the CENTER of the cell,
     #    so every user in the cell really gets the same forecast
     try:
@@ -49,20 +85,10 @@ def get_forecast_cached(db: Session, lat: float, lon: float) -> dict:
     except WeatherServiceError:
         # 3) Open-Meteo is down: fall back to the old forecast if we have one
         if entry is not None:
+            entry.last_requested_at = now
+            db.commit()
             return entry.data
         raise  # nothing saved for this cell: let the router return 502
 
-    # "Upsert" = insert a new row, or update the existing one for this cell.
-    # Done in one query, so two requests for the same cell at the same moment
-    # cannot create duplicate rows (the UniqueConstraint guarantees it).
-    statement = (
-        insert(ForecastCache)
-        .values(grid_lat=grid_lat, grid_lon=grid_lon, fetched_at=now, data=data)
-        .on_conflict_do_update(
-            index_elements=["grid_lat", "grid_lon"],
-            set_={"fetched_at": now, "data": data},
-        )
-    )
-    db.execute(statement)
-    db.commit()
+    save_forecast(db, grid_lat, grid_lon, data, mark_requested=True)
     return data
