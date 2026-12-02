@@ -245,9 +245,22 @@ def score_day(
         if score > best_score:
             best_index, best_score, best_reasons = i, score, reasons
 
-    clean_days, is_minimum = count_clean_days(hours, best_index)
     # Number of forecast hours available after the best washing hour
     hours_ahead = len(hours) - best_index - 1
+
+    if best_score == 0:
+        # Even the best hour is blocked (e.g. freezing all day) or hopeless:
+        # there is no hour to recommend, and "clean days after washing" means
+        # nothing when you shouldn't wash. The reasons still explain why.
+        return DayScore(
+            date=day,
+            score=0,
+            best_hour=None,
+            confidence=get_confidence(hours_ahead),
+            reasons=best_reasons,
+        )
+
+    clean_days, is_minimum = count_clean_days(hours, best_index)
 
     return DayScore(
         date=day,

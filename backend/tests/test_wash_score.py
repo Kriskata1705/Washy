@@ -93,6 +93,28 @@ def test_freezing_blocks_washing():
     assert reason_codes(first_day) == ["freezing"]
 
 
+def test_freezing_all_day_suggests_no_hour():
+    # No hour is worth washing, so there is nothing to recommend
+    first_day = score_for(calculate_wash_scores(make_raw(temperature=-2.0), now=START), 0)
+
+    assert first_day.best_hour is None
+    assert first_day.clean_days is None
+    assert first_day.clean_days_is_minimum is False
+
+
+def test_warm_hours_are_still_suggested_on_a_frosty_day():
+    # Freezing everywhere except 12:00-14:00 on the first day
+    raw = make_raw(temperature=-2.0)
+    for i in range(12, 15):
+        raw["hourly"]["temperature_2m"][i] = 5.0
+
+    first_day = score_for(calculate_wash_scores(raw, now=START), 0)
+
+    assert first_day.best_hour == 12
+    assert first_day.score > 0
+    assert first_day.clean_days is not None
+
+
 def test_rain_tomorrow_gives_a_low_score():
     raw = add_rain(make_raw(), day=1, probability=90)
     # Daytime only: the best hour is 08:00, so the rain starting at midnight
