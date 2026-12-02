@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.services.forecast_cache import get_forecast_cached
 from app.services.wash_score import DayScore, calculate_wash_scores
-from app.services.weather import WeatherServiceError, fetch_forecast
+from app.services.weather import WeatherServiceError
 
 # A router groups related endpoints. All URLs here start with the prefix.
 # "tags" groups them under a "forecast" section in /docs.
@@ -38,15 +38,3 @@ def get_forecast(
     # so "now" must be in the same format to compare them
     now = datetime.now(ZoneInfo("Europe/Sofia")).replace(tzinfo=None)
     return calculate_wash_scores(raw, now, include_night)
-
-
-@router.get("/raw")
-def get_raw_forecast(
-    lat: float = Query(..., ge=41.2, le=44.3, description="Latitude (Bulgaria only)"),
-    lon: float = Query(..., ge=22.3, le=28.7, description="Longitude (Bulgaria only)"),
-):
-    """Temporary endpoint: returns the raw Open-Meteo forecast for debugging."""
-    try:
-        return fetch_forecast(lat, lon)
-    except WeatherServiceError:
-        raise HTTPException(status_code=502, detail="Weather service unavailable")
