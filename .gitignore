@@ -221,3 +221,7 @@ __marimo__/
 .idea/
 .DS_Store
 .openidea/
+# Xcode: per-user state and build output
+xcuserdata/
+*.xcuserstate
+DerivedData/
