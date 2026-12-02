@@ -27,16 +27,28 @@ final class ForecastViewModel {
     private let service = ForecastService()
     private let locationService = LocationService()
 
-    func load() async {
-        // Show the spinner only the first time (or after an error). On pull-to-refresh
-        // the old days stay on screen: replacing the list with a spinner would remove
-        // the view that started the refresh, and SwiftUI would cancel the request.
-        if case .loaded = state {} else { state = .loading }
+    // includeNight: the user's setting (24/7 car washes, or daytime only).
+    // showSpinner: true when the old days no longer match (e.g. the setting changed).
+    // On pull-to-refresh it is false: the old days stay on screen, because replacing
+    // the list with a spinner would remove the view that started the refresh,
+    // and SwiftUI would cancel the request.
+    func load(includeNight: Bool, showSpinner: Bool = false) async {
+        if showSpinner {
+            state = .loading
+        } else if case .loaded = state {
+            // keep showing the old days while the new ones load
+        } else {
+            state = .loading
+        }
 
         let (coordinate, newPlace) = await resolveLocation()
 
         do {
-            let days = try await service.fetchForecast(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            let days = try await service.fetchForecast(
+                latitude: coordinate.latitude,
+                longitude: coordinate.longitude,
+                includeNight: includeNight
+            )
             place = newPlace
             state = .loaded(days)
         } catch is CancellationError {

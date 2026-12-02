@@ -5,6 +5,11 @@ struct ContentView: View {
     // (the struct itself is recreated on every redraw).
     @State private var model = ForecastViewModel()
 
+    // The user's setting, saved on the phone (UserDefaults) and remembered
+    // after the app is closed. Default: night hours allowed (24/7 car washes),
+    // the same default as the server.
+    @AppStorage("includeNight") private var includeNight = true
+
     var body: some View {
         NavigationStack {
             // "switch" over the state: one view per situation
@@ -15,17 +20,32 @@ struct ContentView: View {
                 case .failed(let message):
                     ErrorView(message: message) {
                         // Button actions are not async, so we start a Task for the network call
-                        Task { await model.load() }
+                        Task { await model.load(includeNight: includeNight) }
                     }
                 case .loaded(let days):
-                    ForecastView(days: days, place: model.place)
-                        .refreshable { await model.load() }  // pull down to reload
+                    ForecastView(days: days, place: model.place, includeNight: includeNight)
+                        .refreshable { await model.load(includeNight: includeNight) }  // pull down to reload
                 }
             }
             .navigationTitle("Washy")
+            .toolbar {
+                // Gear button in the top-right corner that opens a small menu
+                Menu {
+                    // "$includeNight" = a binding: the toggle can read AND change the setting
+                    Toggle(isOn: $includeNight) {
+                        Text("Нощно миене")
+                        Text("Включва автомивките 24/7")
+                    }
+                } label: {
+                    Label("Настройки", systemImage: "gearshape")
+                }
+            }
         }
-        // Runs once when the screen appears; cancelled automatically when it disappears
-        .task { await model.load() }
+        // Runs when the screen appears, and again every time "id" changes,
+        // so switching the setting reloads the forecast. A still-running
+        // previous load is cancelled automatically.
+        // The old days were calculated with the other setting, so show the spinner.
+        .task(id: includeNight) { await model.load(includeNight: includeNight, showSpinner: true) }
     }
 }
 
@@ -34,6 +54,7 @@ struct ContentView: View {
 struct ForecastView: View {
     let days: [DayScore]
     var place = ForecastViewModel.Place()
+    var includeNight = true
 
     var body: some View {
         List {
@@ -63,10 +84,17 @@ struct ForecastView: View {
                 }
             }
 
-            Section("Следващите 7 дни") {
+            Section {
                 ForEach(days) { day in
                     DayRow(day: day)
                 }
+            } header: {
+                Text("Следващите 7 дни")
+            } footer: {
+                // Reminds the user which hours the suggestions come from
+                Text(includeNight
+                     ? "Включени са и нощните часове (автомивки 24/7)."
+                     : "Само дневни часове, от 8:00 до 18:00.")
             }
         }
     }
