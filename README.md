@@ -93,7 +93,7 @@ docker compose up -d          # starts PostgreSQL on localhost:5432
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt  # the app + test tools (a server needs only requirements.txt)
 alembic upgrade head          # creates the tables
 uvicorn app.main:app --reload # API on http://127.0.0.1:8000, docs at /docs
 ```
@@ -125,6 +125,9 @@ cd backend
 pytest
 ```
 
+The tests need neither Docker nor internet: the database and Open-Meteo are replaced
+with small fakes, so they also run without a `.env` file.
+
 **4. iOS app**
 
 Open `ios/Washy/Washy.xcodeproj` in Xcode, choose an iPhone simulator and press **⌘R**.
@@ -142,7 +145,7 @@ backend/
     models/             SQLAlchemy models
     core/               settings (.env), database session, scheduler
   alembic/              database migrations
-  tests/                pytest unit tests
+  tests/                pytest tests (Wash Score, cache, background refresh, API)
 ios/Washy/Washy/
   ContentView.swift     screens: best day, 7-day list, error state, settings menu
   ForecastViewModel.swift   screen state, location + forecast loading

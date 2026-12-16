@@ -1,0 +1,8 @@
+# Everything for development: the app itself plus the test tools.
+# Install with: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0
+
+# FastAPI's TestClient (used in tests/test_forecast_api.py) sends its requests
+# with httpx2; without it Starlette prints a deprecation warning.
+httpx2==2.16.0
