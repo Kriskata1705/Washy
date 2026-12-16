@@ -85,7 +85,12 @@ struct ForecastView: View {
 
             Section {
                 if let best = ForecastViewModel.bestDay(in: days) {
-                    BestDayCard(day: best)
+                    // Tapping the card opens the same detail screen as the list rows
+                    NavigationLink {
+                        DayDetailView(day: best)
+                    } label: {
+                        BestDayCard(day: best)
+                    }
                 } else {
                     // e.g. a freezing week: no day is worth washing
                     ContentUnavailableView(
@@ -98,7 +103,15 @@ struct ForecastView: View {
 
             Section {
                 ForEach(days) { day in
-                    DayRow(day: day)
+                    // NavigationLink makes the row tappable (with a ">" on the right):
+                    // the first block is the screen to open, "label" is what the row shows.
+                    // It opens inside the NavigationStack from ContentView, which also
+                    // adds the "back" button for us.
+                    NavigationLink {
+                        DayDetailView(day: day)
+                    } label: {
+                        DayRow(day: day)
+                    }
                 }
             } header: {
                 Text("Следващите 7 дни")

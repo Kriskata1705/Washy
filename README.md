@@ -26,6 +26,7 @@ for locations in **Bulgaria**, and the app's interface is in Bulgarian.
 - **Frost protection**: washing is blocked at 0 °C or below (water freezes on locks and seals)
 - **Your location** via GPS, with a Sofia fallback when permission is denied or you are outside Bulgaria
 - **Night washing setting** for 24/7 car washes, remembered on the phone
+- **Day details**: tap a day to see all its reasons and an hourly chart of the score, rain chance and temperature
 - **Pull to refresh**, loading and error states, dark mode, no account needed
 
 ## Architecture
@@ -122,11 +123,21 @@ curl "http://127.0.0.1:8000/api/v1/forecast?lat=42.70&lon=23.32"
       "clean_days": 5,
       "clean_days_is_minimum": true,
       "confidence": "high",
-      "reasons": [{ "code": "dry_ahead", "value": null, "days_ahead": null }]
+      "reasons": [{ "code": "dry_ahead", "value": null, "days_ahead": null }],
+      "hours": [
+        { "hour": 9, "score": null, "temperature": 3.1, "precipitation_probability": 0,
+          "precipitation": 0.0, "wind_speed": 6.2, "dust": 0.0 },
+        { "hour": 14, "score": 96, "temperature": 8.4, "precipitation_probability": 5,
+          "precipitation": 0.0, "wind_speed": 9.0, "dust": 1.0 }
+      ]
     }
   ]
 }
 ```
+
+`hours` has every hour of the day (24 entries, abbreviated above) for the app's hourly chart.
+`score` is what washing at that hour would get, or `null` for hours that can't be chosen
+(already past, or night hours when `include_night=false`).
 
 **3. Tests**
 
@@ -158,6 +169,7 @@ backend/
   tests/                pytest tests (Wash Score, cache, background refresh, API)
 ios/Washy/Washy/
   ContentView.swift     screens: best day, 7-day list, error state, settings menu
+  DayDetailView.swift   one day: all reasons and an hourly Wash Score chart
   ForecastViewModel.swift   screen state, location + forecast loading
   ForecastService.swift     API client
   LocationService.swift     GPS location and city name
@@ -169,7 +181,7 @@ docker-compose.yml      PostgreSQL for local development
 ## Roadmap
 
 - [ ] Manual city search
-- [ ] Hourly chart for a selected day
+- [x] Hourly chart for a selected day
 - [ ] Car wash map
 - [ ] "Tomorrow is a great day to wash" notifications
 - [ ] Home screen widget
