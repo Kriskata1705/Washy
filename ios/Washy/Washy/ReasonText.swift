@@ -14,6 +14,12 @@ extension Reason {
             return "Очакват се \(number(value, digits: 1)) мм валеж в следващите дни"
         case "wet_roads":
             return "Пътищата са мокри от скорошен валеж"
+        case "salty_roads":
+            return "Солени пътища след скорошен сняг (\(number(value, digits: 1)) см)"
+        case "snow_ahead":
+            return "Очаква се сняг \(whenText) – пътищата пак ще бъдат осолени"
+        case "dust":
+            return "Прах от Сахара \(whenText) (\(number(value, digits: 0)) µg/m³)"
         case "strong_wind":
             return "Силен вятър – \(number(value, digits: 0)) км/ч"
         case "windy":
@@ -38,6 +44,9 @@ extension Reason {
         case "freezing": "thermometer.snowflake"
         case "rain_risk", "expected_precipitation_mm": "cloud.rain"
         case "wet_roads": "drop"
+        case "salty_roads": "road.lanes"
+        case "snow_ahead": "cloud.snow"
+        case "dust": "sun.dust"
         case "strong_wind", "windy": "wind"
         case "dry_ahead": "sun.max"
         case "night_wash": "moon"

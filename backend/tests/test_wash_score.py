@@ -27,6 +27,8 @@ def make_raw(temperature: float = 12.0, wind: float = 5.0) -> dict:
             "precipitation_probability": [0] * HOURS_IN_WEEK,
             "precipitation": [0.0] * HOURS_IN_WEEK,
             "wind_speed_10m": [wind] * HOURS_IN_WEEK,
+            "snowfall": [0.0] * HOURS_IN_WEEK,
+            "dust": [0.0] * HOURS_IN_WEEK,
         }
     }
 
@@ -257,3 +259,113 @@ def test_unknown_weather_is_not_treated_as_dry():
     assert "limited_forecast" in reason_codes(results[-1])
     # The assumed risk must not be reported as real rain
     assert "rain_risk" not in reason_codes(results[-1])
+
+
+# Snow and road salt
+
+
+def test_old_cached_forecast_without_snow_and_dust_still_works():
+    # Forecasts cached before snowfall/dust were added don't have these keys
+    raw = make_raw()
+    del raw["hourly"]["snowfall"]
+    del raw["hourly"]["dust"]
+
+    hours = parse_hourly(raw)
+    assert hours[0].snowfall == 0.0
+    assert hours[0].dust == 0.0
+    assert score_for(calculate_wash_scores(raw, now=START), 0).score == 100
+
+
+def test_recent_snow_means_salty_roads():
+    raw = make_raw()
+    # 3 cm of snow during the first night (01:00-03:00), dry afterwards
+    for i in range(1, 4):
+        raw["hourly"]["snowfall"][i] = 1.0
+
+    score, reasons = score_hour(parse_hourly(raw), index=30)  # next day, 06:00
+
+    salty = next(r for r in reasons if r.code == "salty_roads")
+    assert salty.value == 3.0
+    assert score == 100 - 15 - 5  # salty roads, plus night washing (06:00)
+
+
+def test_snow_older_than_two_days_is_ignored():
+    raw = make_raw()
+    raw["hourly"]["snowfall"][2] = 5.0
+
+    _, reasons = score_hour(parse_hourly(raw), index=2 + 49)
+
+    assert "salty_roads" not in [r.code for r in reasons]
+
+
+def test_light_flurries_do_not_salt_the_roads():
+    raw = make_raw()
+    raw["hourly"]["snowfall"][2] = 0.5  # below the 1 cm limit
+
+    _, reasons = score_hour(parse_hourly(raw), index=10)
+
+    assert "salty_roads" not in [r.code for r in reasons]
+
+
+def test_snow_soon_after_washing_lowers_the_score():
+    raw = make_raw()
+    # Snow in the second 24-hour block after washing at 08:00
+    for i in range(8 + 30, 8 + 34):
+        raw["hourly"]["snowfall"][i] = 1.0
+
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    snow = next(r for r in reasons if r.code == "snow_ahead")
+    assert snow.value == 4.0
+    assert snow.days_ahead == 2
+    assert score == 90
+
+
+# Saharan dust
+
+
+def set_dust(raw: dict, start: int, end: int, value: float) -> dict:
+    """Set the dust level for hours start..end-1."""
+    for i in range(start, end):
+        raw["hourly"]["dust"][i] = value
+    return raw
+
+
+def test_moderate_dust_gives_a_small_penalty():
+    raw = set_dust(make_raw(), 8, 20, 60.0)
+
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    dust = next(r for r in reasons if r.code == "dust")
+    assert dust.value == 60
+    assert dust.days_ahead == 1
+    assert score == 90
+
+
+def test_strong_dust_episode_gives_a_bigger_penalty():
+    # Peak of 150 µg/m³ on the second day after washing
+    raw = set_dust(make_raw(), 8 + 30, 8 + 36, 150.0)
+
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    dust = next(r for r in reasons if r.code == "dust")
+    assert dust.value == 150
+    assert dust.days_ahead == 2
+    assert score == 80
+
+
+def test_dust_after_two_days_is_ignored():
+    raw = set_dust(make_raw(), 8 + 48, 8 + 60, 200.0)
+
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    assert "dust" not in [r.code for r in reasons]
+    assert score == 100
+
+
+def test_missing_dust_values_count_as_no_dust():
+    # The Air Quality API covers fewer days: the rest of the list is null
+    raw = make_raw()
+    raw["hourly"]["dust"] = [None] * HOURS_IN_WEEK
+
+    assert score_for(calculate_wash_scores(raw, now=START), 0).score == 100

@@ -22,6 +22,29 @@ DRY_DAY_MAX_PROBABILITY = 40    # highest hourly chance of rain in %
 # Unknown is not the same as dry, so we assume a moderate chance of rain.
 UNKNOWN_DAY_PROBABILITY = 35
 
+# Snow. Open-Meteo's "precipitation" already contains snow as melted water,
+# so snow ahead is already counted in the rain risk and the mm penalty.
+# We do NOT convert snowfall cm to mm and add it again (that would count it
+# twice). The extra snow penalties below are about road salt and slush:
+# after snow, roads stay salty and slushy for days, which dirties a car much
+# faster than rain-wet roads that dry within hours.
+SNOW_MIN_CM = 1.0         # less than ~1 cm usually melts without salting the roads
+SALT_PAST_HOURS = 48      # snow in the last 2 days -> roads are still salty
+SALTY_ROADS_PENALTY = 15  # more than wet roads (-10): salt and slush last longer
+SNOW_AHEAD_HOURS = 48     # snow in the first 2 days after washing
+SNOW_AHEAD_PENALTY = 10   # on top of the rain penalties: salt will be spread again
+
+# Saharan dust (µg/m³ near the ground, from the Air Quality API).
+# Normal background in Bulgaria is about 0-20 µg/m³; Saharan dust episodes
+# bring 50 to several hundred. From ~50 a fine yellow layer settles on a clean
+# car; from ~100 it is clearly visible, and any rain turns it into "mud rain".
+# We look at the first 48 hours, the same "most important" days as for rain.
+DUST_HOURS = 48
+DUST_MODERATE = 50        # µg/m³
+DUST_MODERATE_PENALTY = 10
+DUST_HIGH = 100           # µg/m³
+DUST_HIGH_PENALTY = 20    # twice strong wind (-10): an episode lasts for days
+
 # Confidence of a score depends on how many hours of forecast we can see after washing
 HIGH_CONFIDENCE_HOURS = 72    # 3 days ahead: covers ~83% of the lookahead weight
 MEDIUM_CONFIDENCE_HOURS = 24  # at least 1 day ahead
@@ -35,6 +58,8 @@ class HourlyWeather:
     precipitation_probability: float
     precipitation: float
     wind_speed: float
+    snowfall: float = 0.0  # cm of fresh snow in this hour
+    dust: float = 0.0      # Saharan dust near the ground, µg/m³
 
 
 @dataclass
@@ -73,6 +98,10 @@ def parse_hourly(raw: dict) -> list[HourlyWeather]:
     index i in every list belongs to the same hour. zip() walks them together.
     """
     hourly = raw["hourly"]
+    # "snowfall" and "dust" were added later: forecasts cached before that
+    # don't have them, so a missing list counts as "no snow / no dust".
+    # (dust is also null for the days the Air Quality API does not cover.)
+    missing = [None] * len(hourly["time"])
     return [
         HourlyWeather(
             time=datetime.fromisoformat(time),
@@ -81,13 +110,17 @@ def parse_hourly(raw: dict) -> list[HourlyWeather]:
             precipitation_probability=probability or 0,
             precipitation=precipitation or 0.0,
             wind_speed=wind or 0.0,
+            snowfall=snowfall or 0.0,
+            dust=dust or 0.0,
         )
-        for time, temperature, probability, precipitation, wind in zip(
+        for time, temperature, probability, precipitation, wind, snowfall, dust in zip(
             hourly["time"],
             hourly["temperature_2m"],
             hourly["precipitation_probability"],
             hourly["precipitation"],
             hourly["wind_speed_10m"],
+            hourly.get("snowfall") or missing,
+            hourly.get("dust") or missing,
             strict=True,  # raise an error if the lists have different lengths
         )
     ]
@@ -160,7 +193,35 @@ def score_hour(hours: list[HourlyWeather], index: int) -> tuple[int, list[Reason
         score -= 10
         reasons.append(Reason("wet_roads", round(past_mm, 1)))
 
-    # 4) Wind blows dust onto a freshly washed car
+    # 4) Recent snow means salted, slushy roads for days
+    salt_past = hours[max(0, index - SALT_PAST_HOURS) : index]
+    past_snow_cm = sum(h.snowfall for h in salt_past)
+    if past_snow_cm >= SNOW_MIN_CM:
+        score -= SALTY_ROADS_PENALTY
+        reasons.append(Reason("salty_roads", round(past_snow_cm, 1)))
+
+    # 5) Snow soon after washing: the roads will be salted again
+    snow_window = hours[index : index + SNOW_AHEAD_HOURS]
+    snow_ahead_cm = sum(h.snowfall for h in snow_window)
+    if snow_ahead_cm >= SNOW_MIN_CM:
+        score -= SNOW_AHEAD_PENALTY
+        # The day (1 or 2) when the first snow falls
+        first_snow = next(i for i, h in enumerate(snow_window) if h.snowfall > 0)
+        reasons.append(
+            Reason("snow_ahead", round(snow_ahead_cm, 1), days_ahead=first_snow // 24 + 1)
+        )
+
+    # 6) Saharan dust settles on a freshly washed car
+    #    The worst hour counts (never empty: it contains at least the washing hour)
+    dust_window = hours[index : index + DUST_HOURS]
+    peak_dust = max(h.dust for h in dust_window)
+    if peak_dust >= DUST_MODERATE:
+        score -= DUST_HIGH_PENALTY if peak_dust >= DUST_HIGH else DUST_MODERATE_PENALTY
+        # The day (1 or 2) of the worst dust
+        peak_hour = next(i for i, h in enumerate(dust_window) if h.dust == peak_dust)
+        reasons.append(Reason("dust", round(peak_dust), days_ahead=peak_hour // 24 + 1))
+
+    # 7) Wind blows dust onto a freshly washed car
     if current.wind_speed >= 30:
         score -= 10
         reasons.append(Reason("strong_wind", current.wind_speed))
