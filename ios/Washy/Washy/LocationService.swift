@@ -6,7 +6,9 @@ import MapKit
 // location is plenty.
 struct LocationService {
     // The backend accepts only coordinates inside Bulgaria (it answers 422 otherwise),
-    // so the app checks the same box before asking for a forecast.
+    // so the app checks before asking for a forecast.
+    // The same box the backend uses (all of Bulgaria plus bits of its neighbours):
+    // a quick first check before the precise one.
     static let bulgariaLatitudes = 41.2...44.3   // "..." = closed range, like 41.2 <= x <= 44.3
     static let bulgariaLongitudes = 22.3...28.7
 
@@ -14,7 +16,11 @@ struct LocationService {
     static let sofia = CLLocationCoordinate2D(latitude: 42.6977, longitude: 23.3219)
 
     static func isInBulgaria(_ coordinate: CLLocationCoordinate2D) -> Bool {
-        bulgariaLatitudes.contains(coordinate.latitude) && bulgariaLongitudes.contains(coordinate.longitude)
+        // Far away (outside the box)? Then no need for the precise check.
+        guard bulgariaLatitudes.contains(coordinate.latitude),
+              bulgariaLongitudes.contains(coordinate.longitude) else { return false }
+        // Inside the box: check against the real outline of the country
+        return BulgariaBorder.contains(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     // Returns the first location iOS gives us. Asks for permission the first time
