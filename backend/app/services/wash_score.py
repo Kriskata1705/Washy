@@ -75,6 +75,23 @@ class Reason:
 
 
 @dataclass
+class HourScore:
+    """One hour of a day, for the app's hourly chart.
+
+    'score' is the Wash Score washing at this hour would get, or None when the
+    hour is not a candidate (already past, or night while night washing is off).
+    The weather values are shown next to the score, so the user sees why.
+    """
+    hour: int                         # 0..23, Bulgarian local time
+    score: int | None
+    temperature: float                # °C
+    precipitation_probability: float  # %
+    precipitation: float              # mm
+    wind_speed: float                 # km/h
+    dust: float                       # µg/m³ (0 when the dust forecast has no value)
+
+
+@dataclass
 class DayScore:
     """Final result for one day: the score of its best hour."""
     date: date
@@ -89,6 +106,8 @@ class DayScore:
     # The app picks its main recommendation only from high/medium days.
     confidence: str = "low"
     reasons: list[Reason] = field(default_factory=list)
+    # Every forecast hour of this day (24 for a full day), for the hourly chart
+    hours: list[HourScore] = field(default_factory=list)
 
 
 def parse_hourly(raw: dict) -> list[HourlyWeather]:
@@ -280,6 +299,19 @@ def get_confidence(hours_ahead: int) -> str:
     return "low"
 
 
+def hour_score(weather: HourlyWeather, score: int | None) -> HourScore:
+    """Pack one hour's weather and its Wash Score (None = not a candidate)."""
+    return HourScore(
+        hour=weather.time.hour,
+        score=score,
+        temperature=weather.temperature,
+        precipitation_probability=weather.precipitation_probability,
+        precipitation=weather.precipitation,
+        wind_speed=weather.wind_speed,
+        dust=weather.dust,
+    )
+
+
 def score_day(
     hours: list[HourlyWeather], day: date, now: datetime, include_night: bool = True
 ) -> DayScore:
@@ -292,15 +324,28 @@ def score_day(
         for i, h in enumerate(hours)
         if h.time.date() == day and h.time.hour in allowed_hours and h.time >= now
     ]
+    # Score every candidate hour once: {index: (score, reasons)}.
+    # Used both to pick the best hour and for the hourly chart below.
+    scored = {i: score_hour(hours, i) for i in candidates}
+    day_hours = [
+        hour_score(hours[i], scored[i][0] if i in scored else None)
+        for i, h in enumerate(hours)
+        if h.time.date() == day
+    ]
+
     if not candidates:
         # Happens for today when all allowed washing hours have already passed
         return DayScore(
-            date=day, score=0, best_hour=None, reasons=[Reason("too_late_today")]
+            date=day,
+            score=0,
+            best_hour=None,
+            reasons=[Reason("too_late_today")],
+            hours=day_hours,
         )
 
     best_index, best_score, best_reasons = candidates[0], -1, []
     for i in candidates:
-        score, reasons = score_hour(hours, i)
+        score, reasons = scored[i]
         # Strict ">" keeps the earliest hour on ties: washing earlier
         # gives the car more time to dry
         if score > best_score:
@@ -319,6 +364,7 @@ def score_day(
             best_hour=None,
             confidence=get_confidence(hours_ahead),
             reasons=best_reasons,
+            hours=day_hours,
         )
 
     clean_days, is_minimum = count_clean_days(hours, best_index)
@@ -331,6 +377,7 @@ def score_day(
         clean_days_is_minimum=is_minimum,
         confidence=get_confidence(hours_ahead),
         reasons=best_reasons,
+        hours=day_hours,
     )
 
 

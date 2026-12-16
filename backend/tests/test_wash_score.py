@@ -369,3 +369,60 @@ def test_missing_dust_values_count_as_no_dust():
     raw["hourly"]["dust"] = [None] * HOURS_IN_WEEK
 
     assert score_for(calculate_wash_scores(raw, now=START), 0).score == 100
+
+
+# Hourly data for the chart
+
+
+def test_every_day_has_24_hours_with_weather():
+    raw = make_raw(temperature=7.5, wind=11.0)
+    add_rain(raw, day=1, probability=60, mm=0.4)
+    results = calculate_wash_scores(raw, now=START)
+
+    for day_score in results:
+        assert [h.hour for h in day_score.hours] == list(range(24))
+    rainy_hour = score_for(results, 1).hours[9]
+    assert rainy_hour.temperature == 7.5
+    assert rainy_hour.wind_speed == 11.0
+    assert rainy_hour.precipitation_probability == 60
+    assert rainy_hour.precipitation == 0.4
+
+
+def test_hourly_score_is_none_for_hours_that_are_not_candidates():
+    # Daytime-only user at 10:30 on the first day:
+    # hours before 11:00 are past, hours from 18:00 are night
+    now = START + timedelta(hours=10, minutes=30)
+    first_day = score_for(calculate_wash_scores(make_raw(), now=now, include_night=False), 0)
+
+    scored_hours = [h.hour for h in first_day.hours if h.score is not None]
+    assert scored_hours == list(range(11, 18))
+
+
+def test_best_hour_score_equals_the_day_score():
+    raw = make_raw()
+    add_rain(raw, day=2)
+    for day_score in calculate_wash_scores(raw, now=START):
+        best = next(h for h in day_score.hours if h.hour == day_score.best_hour)
+        assert best.score == day_score.score
+        # And no other hour of the day scores higher
+        assert max(h.score for h in day_score.hours if h.score is not None) == day_score.score
+
+
+def test_hourly_scores_match_score_hour():
+    raw = make_raw()
+    add_rain(raw, day=1)
+    first_day = score_for(calculate_wash_scores(raw, now=START), 0)
+
+    hours = parse_hourly(raw)
+    for i, hour in enumerate(first_day.hours):
+        assert hour.score == score_hour(hours, i)[0]
+
+
+def test_too_late_today_still_has_hours_without_scores():
+    now = START + timedelta(hours=20)
+    first_day = score_for(
+        calculate_wash_scores(make_raw(), now=now, include_night=False), 0
+    )
+
+    assert len(first_day.hours) == 24
+    assert all(h.score is None for h in first_day.hours)

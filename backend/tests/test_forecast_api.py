@@ -121,6 +121,34 @@ def test_forecast_returns_update_time_and_days(client):
     assert "reasons" in first_day
 
 
+def test_forecast_days_include_hourly_scores(client):
+    days = client.get("/api/v1/forecast", params=SOFIA).json()["days"]
+
+    for day in days:
+        assert len(day["hours"]) == 24
+    # Tomorrow is a full future day: every hour is a candidate (night included)
+    tomorrow = days[1]
+    first_hour = tomorrow["hours"][0]
+    assert set(first_hour) == {
+        "hour", "score", "temperature", "precipitation_probability",
+        "precipitation", "wind_speed", "dust",
+    }
+    assert all(h["score"] is not None for h in tomorrow["hours"])
+    best = tomorrow["hours"][tomorrow["best_hour"]]
+    assert best["score"] == tomorrow["score"]
+
+
+def test_hourly_scores_are_null_at_night_when_night_washing_is_off(client):
+    days = client.get(
+        "/api/v1/forecast", params={**SOFIA, "include_night": "false"}
+    ).json()["days"]
+
+    tomorrow = days[1]
+    for hour in tomorrow["hours"]:
+        is_daytime = 8 <= hour["hour"] < 18
+        assert (hour["score"] is not None) == is_daytime
+
+
 def test_updated_at_is_converted_to_utc(client, monkeypatch):
     # PostgreSQL may return times in another offset, e.g. Bulgarian time (+02:00)
     sofia_time = datetime(2026, 12, 16, 12, 15, tzinfo=timezone(timedelta(hours=2)))
