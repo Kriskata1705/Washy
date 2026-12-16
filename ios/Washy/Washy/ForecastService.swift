@@ -3,9 +3,10 @@ import Foundation
 // Talks to our FastAPI server. Kept separate from the views, so the screen
 // does not need to know about URLs, HTTP or JSON.
 struct ForecastService {
-    // The iOS Simulator shares the Mac's network, so 127.0.0.1 is the Mac itself,
-    // where uvicorn runs. On a real iPhone this must become the server's address.
-    var baseURL = URL(string: "http://127.0.0.1:8000")!
+    // Which server to talk to depends on the build (Debug or Release), see AppConfig.
+    // It's a "var" with a default, so a test or preview can pass another address:
+    // ForecastService(baseURL: someURL), like a default argument in Python.
+    var baseURL = AppConfig.serverURL
 
     // "async" = this function waits for the network without freezing the app
     // (like "async def" in Python). "throws" = it can fail with an error,
