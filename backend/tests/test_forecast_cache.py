@@ -6,6 +6,7 @@ from app.services import forecast_cache
 from app.services.forecast_cache import (
     CACHE_TTL,
     MAX_STALE_AGE,
+    CachedForecast,
     get_forecast_cached,
     to_grid,
 )
@@ -70,6 +71,7 @@ def calls(monkeypatch):
 
     def fake_save(db, grid_lat, grid_lon, data, *, mark_requested):
         record["saved"].append((grid_lat, grid_lon, data, mark_requested))
+        return NOW  # the real save_forecast returns the fetched_at it stored
 
     # monkeypatch swaps the names inside forecast_cache only for this test
     # and puts the real ones back afterwards
@@ -97,7 +99,7 @@ def test_fresh_entry_is_returned_without_calling_open_meteo(calls):
     entry = FakeEntry(age=CACHE_TTL - timedelta(minutes=1))
     db = FakeSession(entry)
 
-    assert get_forecast_cached(db, 42.70, 23.32) == OLD_DATA
+    assert get_forecast_cached(db, 42.70, 23.32) == CachedForecast(OLD_DATA, entry.fetched_at)
     assert calls["fetched"] == []
     assert calls["saved"] == []
     # The cell is still remembered as "requested by a user just now"
@@ -108,7 +110,8 @@ def test_fresh_entry_is_returned_without_calling_open_meteo(calls):
 def test_stale_entry_is_downloaded_again_and_saved(calls):
     db = FakeSession(FakeEntry(age=CACHE_TTL + timedelta(minutes=1)))
 
-    assert get_forecast_cached(db, 42.6987, 23.3219) == NEW_DATA
+    # A fresh download is stamped with the time it was saved
+    assert get_forecast_cached(db, 42.6987, 23.3219) == CachedForecast(NEW_DATA, NOW)
     # Downloaded for the CENTER of the cell, not the exact user location
     assert calls["fetched"] == [(42.7, 23.3)]
     assert calls["saved"] == [(42.7, 23.3, NEW_DATA, True)]
@@ -117,7 +120,7 @@ def test_stale_entry_is_downloaded_again_and_saved(calls):
 def test_missing_entry_is_downloaded_and_saved(calls):
     db = FakeSession(None)
 
-    assert get_forecast_cached(db, 42.70, 23.32) == NEW_DATA
+    assert get_forecast_cached(db, 42.70, 23.32) == CachedForecast(NEW_DATA, NOW)
     assert calls["saved"] == [(42.7, 23.3, NEW_DATA, True)]
 
 
@@ -126,7 +129,10 @@ def test_failed_download_falls_back_to_a_recent_stale_entry(calls):
     entry = FakeEntry(age=timedelta(hours=3))
     db = FakeSession(entry)
 
-    assert get_forecast_cached(db, 42.70, 23.32) == OLD_DATA
+    result = get_forecast_cached(db, 42.70, 23.32)
+    assert result.data == OLD_DATA
+    # The fallback keeps its OLD download time, so the app can show it is 3 hours old
+    assert result.fetched_at == NOW - timedelta(hours=3)
     assert calls["saved"] == []
     assert entry.last_requested_at == NOW
 

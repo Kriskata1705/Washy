@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -9,11 +9,17 @@ import app.main
 from app.core.database import get_db
 from app.main import app as fastapi_app
 from app.routers import forecast
+from app.services import forecast_cache
+from app.services.forecast_cache import CachedForecast
 from app.services.weather import WeatherServiceError
 
 HOURS_IN_WEEK = 7 * 24
 
 SOFIA = {"lat": 42.70, "lon": 23.32}
+
+# When our fake forecast was "downloaded". Microseconds included on purpose:
+# the iOS app must decode this exact format ("2026-12-16T10:15:30.123456Z").
+FETCHED_AT = datetime(2026, 12, 16, 10, 15, 30, 123456, tzinfo=UTC)
 
 
 def make_raw_from_today() -> dict:
@@ -50,6 +56,28 @@ class FakeSession:
             raise OperationalError("SELECT 1", {}, Exception("connection refused"))
 
 
+class FakeCacheEntry:
+    """Looks like a ForecastCache row, for tests that run the real cache logic."""
+
+    def __init__(self, fetched_at: datetime):
+        self.fetched_at = fetched_at
+        self.data = make_raw_from_today()
+        self.last_requested_at = fetched_at
+
+
+class FakeCacheSession:
+    """Just enough of a Session for get_forecast_cached: always finds `entry`."""
+
+    def __init__(self, entry: FakeCacheEntry):
+        self.entry = entry
+
+    def scalar(self, statement):
+        return self.entry
+
+    def commit(self):
+        pass
+
+
 @pytest.fixture
 def client(monkeypatch):
     """A test client that never touches PostgreSQL, Open-Meteo or the scheduler."""
@@ -57,7 +85,11 @@ def client(monkeypatch):
     monkeypatch.setattr(app.main, "start_scheduler", lambda: None)
     monkeypatch.setattr(app.main, "stop_scheduler", lambda: None)
     # By default the forecast comes from our fake instead of the cache/Open-Meteo
-    monkeypatch.setattr(forecast, "get_forecast_cached", lambda db, lat, lon: make_raw_from_today())
+    monkeypatch.setattr(
+        forecast,
+        "get_forecast_cached",
+        lambda db, lat, lon: CachedForecast(make_raw_from_today(), FETCHED_AT),
+    )
     # dependency_overrides makes FastAPI call our function instead of get_db
     fastapi_app.dependency_overrides[get_db] = lambda: FakeSession()
 
@@ -72,17 +104,57 @@ def client(monkeypatch):
 # /api/v1/forecast
 
 
-def test_forecast_returns_a_list_of_days(client):
+def test_forecast_returns_update_time_and_days(client):
     response = client.get("/api/v1/forecast", params=SOFIA)
 
     assert response.status_code == 200
-    days = response.json()
+    body = response.json()
+    assert set(body) == {"updated_at", "days"}
+    # ISO 8601 in UTC; the iOS app's date decoder is tested against this format
+    assert body["updated_at"] == "2026-12-16T10:15:30.123456Z"
+    days = body["days"]
     assert isinstance(days, list)
     assert 1 <= len(days) <= 7
     first_day = days[0]
     assert 0 <= first_day["score"] <= 100
     assert "best_hour" in first_day
     assert "reasons" in first_day
+
+
+def test_updated_at_is_converted_to_utc(client, monkeypatch):
+    # PostgreSQL may return times in another offset, e.g. Bulgarian time (+02:00)
+    sofia_time = datetime(2026, 12, 16, 12, 15, tzinfo=timezone(timedelta(hours=2)))
+    monkeypatch.setattr(
+        forecast,
+        "get_forecast_cached",
+        lambda db, lat, lon: CachedForecast(make_raw_from_today(), sofia_time),
+    )
+
+    response = client.get("/api/v1/forecast", params=SOFIA)
+    assert response.json()["updated_at"] == "2026-12-16T10:15:00Z"
+
+
+def test_stale_fallback_carries_the_old_updated_at(client, monkeypatch):
+    """Open-Meteo is down: the real cache logic serves a 3-hour-old forecast,
+    and the response must say it is 3 hours old (not "just now").
+    """
+    old_fetched_at = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=3)
+
+    def failing_fetch(lat, lon):
+        raise WeatherServiceError("Open-Meteo is down")
+
+    # Use the REAL get_forecast_cached, with a fake database and a broken Open-Meteo
+    monkeypatch.setattr(forecast, "get_forecast_cached", forecast_cache.get_forecast_cached)
+    monkeypatch.setattr(forecast_cache, "fetch_forecast", failing_fetch)
+    entry = FakeCacheEntry(old_fetched_at)
+    fastapi_app.dependency_overrides[get_db] = lambda: FakeCacheSession(entry)
+
+    response = client.get("/api/v1/forecast", params=SOFIA)
+
+    assert response.status_code == 200
+    updated_at = datetime.fromisoformat(response.json()["updated_at"])
+    assert updated_at == old_fetched_at
+    assert len(response.json()["days"]) >= 1
 
 
 def test_forecast_outside_bulgaria_returns_422(client):

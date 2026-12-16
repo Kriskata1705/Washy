@@ -1,4 +1,5 @@
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -14,7 +15,18 @@ from app.services.weather import WeatherServiceError
 router = APIRouter(prefix="/api/v1/forecast", tags=["forecast"])
 
 
-@router.get("", response_model=list[DayScore])
+@dataclass
+class ForecastResponse:
+    """What GET /api/v1/forecast returns.
+    updated_at: when the forecast was downloaded from Open-Meteo (UTC).
+    It is older than usual when Open-Meteo is down and we serve a cached copy,
+    so the app can tell the user how fresh the forecast really is.
+    """
+    updated_at: datetime
+    days: list[DayScore]
+
+
+@router.get("", response_model=ForecastResponse)
 def get_forecast(
     # Query(...) means the parameter is required.
     # ge/le (greater/less or equal) limit the values to Bulgaria's borders;
@@ -29,7 +41,7 @@ def get_forecast(
     """Wash Score for each of the next 7 days, with the best hour and reasons."""
     try:
         # Uses the cached forecast for this grid cell when it is fresh
-        raw = get_forecast_cached(db, lat, lon)
+        cached = get_forecast_cached(db, lat, lon)
     except WeatherServiceError:
         # 502 Bad Gateway: our API works, but the external service it depends on failed
         raise HTTPException(status_code=502, detail="Weather service unavailable")
@@ -37,4 +49,8 @@ def get_forecast(
     # Open-Meteo times are Bulgarian local time without a timezone,
     # so "now" must be in the same format to compare them
     now = datetime.now(ZoneInfo("Europe/Sofia")).replace(tzinfo=None)
-    return calculate_wash_scores(raw, now, include_night)
+    return ForecastResponse(
+        # Always send UTC ("...Z"): the database may hand back another offset
+        updated_at=cached.fetched_at.astimezone(UTC),
+        days=calculate_wash_scores(cached.data, now, include_night),
+    )

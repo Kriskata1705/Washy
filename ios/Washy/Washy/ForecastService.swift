@@ -11,7 +11,7 @@ struct ForecastService {
     // "async" = this function waits for the network without freezing the app
     // (like "async def" in Python). "throws" = it can fail with an error,
     // which the caller handles with do/catch (like try/except).
-    func fetchForecast(latitude: Double, longitude: Double, includeNight: Bool = true) async throws -> [DayScore] {
+    func fetchForecast(latitude: Double, longitude: Double, includeNight: Bool = true) async throws -> ForecastResponse {
         // Build /api/v1/forecast?lat=...&lon=...&include_night=...
         var components = URLComponents(
             url: baseURL.appending(path: "api/v1/forecast"),
@@ -37,10 +37,8 @@ struct ForecastService {
             throw ForecastError.badStatus(status)
         }
 
-        let decoder = JSONDecoder()
-        // "best_hour" in JSON -> "bestHour" in Swift, for every field
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode([DayScore].self, from: data)
+        // The decoder knows our JSON's snake_case names and date format
+        return try ForecastResponse.makeDecoder().decode(ForecastResponse.self, from: data)
     }
 }
 

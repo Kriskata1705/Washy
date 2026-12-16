@@ -1,5 +1,7 @@
 # Washy
 
+[![Backend tests](https://github.com/Kriskata1705/Washy/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/Kriskata1705/Washy/actions/workflows/backend-tests.yml)
+
 **When should I wash my car?** Washy reads the 7-day weather forecast for where you are
 and tells you the best day and hour to wash your car, so it stays clean as long as possible.
 
@@ -57,12 +59,17 @@ the backend starts from 100 and subtracts penalties:
 | Rain probability in the next 5 days, as 24-hour blocks weighted 1.0 / 0.7 / 0.45 / 0.3 / 0.15 (the worst weighted block counts) | up to −70 |
 | Expected precipitation in mm, weighted the same way | up to −20 |
 | Rain in the last 6 hours (wet, muddy roads) | −10 |
+| Snow ≥ 1 cm in the last 48 hours (salty, slushy roads) | −15 |
+| Snow ≥ 1 cm in the first 48 hours after washing (roads salted again; the snow itself already counts as precipitation above) | −10 |
+| Saharan dust in the first 48 hours ≥ 50 µg/m³ / ≥ 100 µg/m³ | −10 / −20 |
 | Wind ≥ 20 km/h / ≥ 30 km/h (dust on a clean car) | −5 / −10 |
 | Night hours (slower drying, morning dew) | −5 |
 | Temperature ≤ 0 °C | score is 0 |
 
 The day's score is its best hour (the earliest one on ties). Days past the end of the
 forecast are treated as *unknown*, not as dry, so they get a moderate assumed rain risk.
+Dust comes from a separate API that covers only about 5 days; if it is down or has no value
+for an hour, the score is calculated without dust.
 The algorithm lives in [`backend/app/services/wash_score.py`](backend/app/services/wash_score.py)
 and is covered by unit tests.
 
@@ -73,7 +80,7 @@ and is covered by unit tests.
 | **iOS** | Swift, SwiftUI, Observation (`@Observable`), async/await, CoreLocation, MapKit · iOS 26+ |
 | **Backend** | Python 3.14, FastAPI, Pydantic Settings, httpx, APScheduler |
 | **Database** | PostgreSQL 17 (Docker), SQLAlchemy 2, Alembic migrations |
-| **Data** | [Open-Meteo](https://open-meteo.com/) hourly forecast |
+| **Data** | [Open-Meteo](https://open-meteo.com/) hourly forecast + [Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Saharan dust, optional) |
 | **Tests** | pytest |
 
 ## Run it locally
@@ -105,17 +112,20 @@ curl "http://127.0.0.1:8000/api/v1/forecast?lat=42.70&lon=23.32"
 ```
 
 ```json
-[
-  {
-    "date": "2026-12-03",
-    "score": 96,
-    "best_hour": 14,
-    "clean_days": 5,
-    "clean_days_is_minimum": true,
-    "confidence": "high",
-    "reasons": [{ "code": "dry_ahead", "value": null, "days_ahead": null }]
-  }
-]
+{
+  "updated_at": "2026-12-03T09:42:17.512834Z",
+  "days": [
+    {
+      "date": "2026-12-03",
+      "score": 96,
+      "best_hour": 14,
+      "clean_days": 5,
+      "clean_days_is_minimum": true,
+      "confidence": "high",
+      "reasons": [{ "code": "dry_ahead", "value": null, "days_ahead": null }]
+    }
+  ]
+}
 ```
 
 **3. Tests**

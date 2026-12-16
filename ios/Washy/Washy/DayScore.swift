@@ -3,7 +3,7 @@ import Foundation
 // One day of the forecast, exactly as the FastAPI server sends it in JSON.
 // "Codable" lets JSONDecoder build these structs from JSON automatically
 // (like a Pydantic model in Python). The property names are camelCase;
-// the decoder turns "best_hour" into "bestHour" for us (see ForecastService).
+// the decoder turns "best_hour" into "bestHour" for us (see ForecastResponse).
 struct DayScore: Codable, Identifiable {
     let date: String              // e.g. "2026-12-03"
     let score: Int                // 0...100

@@ -22,8 +22,9 @@ struct ContentView: View {
                         // Button actions are not async, so we start a Task for the network call
                         Task { await model.load(includeNight: includeNight) }
                     }
-                case .loaded(let days):
-                    ForecastView(days: days, place: model.place, includeNight: includeNight)
+                case .loaded(let forecast):
+                    ForecastView(forecast: forecast, place: model.place,
+                                 includeNight: includeNight, offlineNote: model.offlineNote)
                         .refreshable { await model.load(includeNight: includeNight) }  // pull down to reload
                 }
             }
@@ -52,9 +53,13 @@ struct ContentView: View {
 // MARK: - Loaded state
 
 struct ForecastView: View {
-    let days: [DayScore]
+    let forecast: ForecastResponse
     var place = ForecastViewModel.Place()
     var includeNight = true
+    var offlineNote: String?   // set when this is the forecast saved on the phone
+
+    // A computed property: a shortcut, so the code below can keep saying "days"
+    var days: [DayScore] { forecast.days }
 
     var body: some View {
         List {
@@ -64,10 +69,17 @@ struct ForecastView: View {
                     Label(name, systemImage: place.note == nil ? "location.fill" : "location.slash")
                         .font(.headline)
                 }
+                // "Обновено преди 5 мин" — how fresh the forecast is
+                UpdatedText(date: forecast.updatedAt)
                 if let note = place.note {
                     Text(note)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+                if let offlineNote {
+                    Label(offlineNote, systemImage: "wifi.slash")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
                 }
             }
 
@@ -96,6 +108,25 @@ struct ForecastView: View {
                      ? "Включени са и нощните часове (автомивки 24/7)."
                      : "Само дневни часове, от 8:00 до 18:00.")
             }
+        }
+    }
+}
+
+// "Обновено преди 5 мин", or in orange with a warning icon when the forecast
+// is older than ForecastResponse.staleAfter (e.g. the weather service was down).
+struct UpdatedText: View {
+    let date: Date
+
+    var body: some View {
+        // TimelineView redraws its content every minute, so "преди 5 мин"
+        // becomes "преди 6 мин" on its own. "context.date" is the current time.
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let age = context.date.timeIntervalSince(date)  // in seconds
+            let isStale = age > ForecastResponse.staleAfter
+            Label(updatedText(date, now: context.date),
+                  systemImage: isStale ? "exclamationmark.triangle.fill" : "clock")
+                .font(.footnote)
+                .foregroundStyle(isStale ? .orange : .secondary)
         }
     }
 }
@@ -219,6 +250,15 @@ func shortDate(_ day: DayScore) -> String {
     return date.formatted(Date.FormatStyle(locale: bulgarian, timeZone: sofia).weekday(.abbreviated).day().month(.abbreviated))
 }
 
+// "Обновено преди 5 мин", "Обновено преди 3 ч", "Обновено вчера"
+func updatedText(_ date: Date, now: Date = .now) -> String {
+    // A forecast from the "future" (phone clock slightly behind) counts as "now"
+    let shown = min(date, now)
+    let relative = shown.formatted(
+        .relative(presentation: .named, unitsStyle: .abbreviated).locale(bulgarian))
+    return "Обновено \(relative)"
+}
+
 // "Колата остава чиста поне 5 дни" / "… 1 ден"
 func cleanDaysText(_ day: DayScore) -> String? {
     guard let n = day.cleanDays, n > 0 else { return nil }
@@ -229,7 +269,18 @@ func cleanDaysText(_ day: DayScore) -> String? {
 
 #Preview("Данни") {
     NavigationStack {
-        ForecastView(days: DayScore.examples, place: .init(name: "Пловдив"))
+        ForecastView(forecast: .example, place: .init(name: "Пловдив"))
+            .navigationTitle("Washy")
+    }
+}
+
+#Preview("Без връзка") {
+    NavigationStack {
+        // Saved 5 hours ago: the update time is shown in orange
+        ForecastView(forecast: ForecastResponse(updatedAt: .now.addingTimeInterval(-5 * 60 * 60),
+                                                days: DayScore.examples),
+                     place: .init(name: "Пловдив"),
+                     offlineNote: "Няма връзка — показваме последната запазена прогноза.")
             .navigationTitle("Washy")
     }
 }

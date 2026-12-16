@@ -7,25 +7,30 @@ import Observation
 @Observable
 final class ForecastViewModel {
     // The screen is always in exactly one of these situations.
-    // An enum with associated values: .loaded carries the days,
+    // An enum with associated values: .loaded carries the forecast,
     // .failed carries the message to show.
     enum State {
         case loading
-        case loaded([DayScore])
+        case loaded(ForecastResponse)
         case failed(String)
     }
 
-    // Where the shown forecast is for, and why, if it is not the user's location
-    struct Place {
+    // Where the shown forecast is for, and why, if it is not the user's location.
+    // Codable, so it can be saved together with the forecast (see ForecastStore).
+    struct Place: Codable {
         var name: String?    // "Пловдив"; nil while unknown
         var note: String?    // e.g. "Нямаме достъп до местоположението…"; nil when all is fine
     }
 
     private(set) var state: State = .loading  // views can read it, only we can change it
     private(set) var place = Place()
+    // Set when loading failed and we show the forecast saved on the phone instead,
+    // e.g. "Няма връзка със сървъра — показваме последната запазена прогноза."
+    private(set) var offlineNote: String?
 
     private let service = ForecastService()
     private let locationService = LocationService()
+    private let store = ForecastStore()
 
     // includeNight: the user's setting (24/7 car washes, or daytime only).
     // showSpinner: true when the old days no longer match (e.g. the setting changed).
@@ -41,26 +46,58 @@ final class ForecastViewModel {
             state = .loading
         }
 
+        // Nothing on screen yet (e.g. the app just started): show the forecast
+        // saved on the phone right away, while the fresh one loads
+        if case .loading = state, let saved = store.load(includeNight: includeNight) {
+            place = saved.place
+            state = .loaded(saved.response)
+        }
+
         let (coordinate, newPlace) = await resolveLocation()
 
         do {
-            let days = try await service.fetchForecast(
+            let forecast = try await service.fetchForecast(
                 latitude: coordinate.latitude,
                 longitude: coordinate.longitude,
                 includeNight: includeNight
             )
             place = newPlace
-            state = .loaded(days)
+            state = .loaded(forecast)
+            offlineNote = nil
+            // Remember it for the next time there is no internet
+            store.save(SavedForecast(response: forecast, place: newPlace, includeNight: includeNight))
         } catch is CancellationError {
             // The screen went away mid-request: nothing to show, keep the old state
         } catch let error as URLError where error.code == .cancelled {
             // Same, reported by URLSession instead of Swift's Task
         } catch ForecastError.badStatus(502) {
-            state = .failed("Метеорологичната услуга не отговаря. Опитай пак след малко.")
+            showSavedOrFail(
+                message: "Метеорологичната услуга не отговаря. Опитай пак след малко.",
+                offlineNote: "Метеорологичната услуга не отговаря — показваме последната запазена прогноза.",
+                includeNight: includeNight)
         } catch is DecodingError {
-            state = .failed("Сървърът върна неочакван отговор.")
+            showSavedOrFail(
+                message: "Сървърът върна неочакван отговор.",
+                offlineNote: "Сървърът върна неочакван отговор — показваме последната запазена прогноза.",
+                includeNight: includeNight)
         } catch {
-            state = .failed("Няма връзка със сървъра.")
+            showSavedOrFail(
+                message: "Няма връзка със сървъра.",
+                offlineNote: "Няма връзка — показваме последната запазена прогноза.",
+                includeNight: includeNight)
+        }
+    }
+
+    // Loading failed: an older forecast is better than an error screen,
+    // so show the saved one with a note. The error screen only when nothing is saved.
+    private func showSavedOrFail(message: String, offlineNote note: String, includeNight: Bool) {
+        if let saved = store.load(includeNight: includeNight) {
+            place = saved.place
+            state = .loaded(saved.response)
+            offlineNote = note
+        } else {
+            state = .failed(message)
+            offlineNote = nil
         }
     }
 
