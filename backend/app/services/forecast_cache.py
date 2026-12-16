@@ -9,6 +9,12 @@ from app.services.weather import WeatherServiceError, fetch_forecast
 # every hour or so, so downloading more often would not give better data.
 CACHE_TTL = timedelta(hours=1)
 
+# How old a cached forecast may be and still be served when Open-Meteo is down.
+# A few hours old is still useful (the weather rarely changes that fast),
+# but after 12 hours the rain timing can be clearly wrong, and telling the user
+# "service unavailable" is more honest than giving a wrong recommendation.
+MAX_STALE_AGE = timedelta(hours=12)
+
 # Size of a grid cell in degrees: 1 decimal place = 0.1° (about 11 x 8 km)
 GRID_DECIMALS = 1
 
@@ -61,7 +67,8 @@ def get_forecast_cached(db: Session, lat: float, lon: float) -> dict:
     1. Fresh entry in the cache (younger than CACHE_TTL) -> return it, no network call.
     2. Old or missing entry -> download from Open-Meteo and save it.
     3. Download failed but an old entry exists -> return the old one
-       (a slightly outdated forecast is better than an error for the user).
+       (a slightly outdated forecast is better than an error for the user),
+       but only if it is not older than MAX_STALE_AGE.
     In every case we remember that a user just asked for this cell.
     """
     grid_lat, grid_lon = to_grid(lat, lon)
@@ -84,11 +91,14 @@ def get_forecast_cached(db: Session, lat: float, lon: float) -> dict:
         data = fetch_forecast(grid_lat, grid_lon)
     except WeatherServiceError:
         # 3) Open-Meteo is down: fall back to the old forecast if we have one
-        if entry is not None:
+        #    and it is not too old to trust
+        if entry is not None and now - entry.fetched_at <= MAX_STALE_AGE:
             entry.last_requested_at = now
             db.commit()
             return entry.data
-        raise  # nothing saved for this cell: let the router return 502
+        # Nothing saved for this cell, or it is too old:
+        # re-raise the same error so the router returns 502
+        raise
 
     save_forecast(db, grid_lat, grid_lon, data, mark_requested=True)
     return data
