@@ -22,22 +22,26 @@ SOFIA = {"lat": 42.70, "lon": 23.32}
 FETCHED_AT = datetime(2026, 12, 16, 10, 15, 30, 123456, tzinfo=UTC)
 
 
-def make_raw_from_today() -> dict:
+def make_raw_from_today(past_days: int = 0) -> dict:
     """A dry, calm 7-day forecast starting today at midnight (Bulgarian time).
     The endpoint compares the forecast with the real current time,
     so the fake forecast must start today, not on a fixed date.
+    past_days > 0 adds that many days of history before today,
+    like the real Open-Meteo answer (weather.PAST_DAYS).
     """
     today = datetime.now(ZoneInfo("Europe/Sofia")).replace(
         hour=0, minute=0, second=0, microsecond=0, tzinfo=None
     )
-    times = [today + timedelta(hours=i) for i in range(HOURS_IN_WEEK)]
+    first = today - timedelta(days=past_days)
+    count = HOURS_IN_WEEK + past_days * 24
+    times = [first + timedelta(hours=i) for i in range(count)]
     return {
         "hourly": {
             "time": [t.strftime("%Y-%m-%dT%H:%M") for t in times],
-            "temperature_2m": [12.0] * HOURS_IN_WEEK,
-            "precipitation_probability": [0] * HOURS_IN_WEEK,
-            "precipitation": [0.0] * HOURS_IN_WEEK,
-            "wind_speed_10m": [5.0] * HOURS_IN_WEEK,
+            "temperature_2m": [12.0] * count,
+            "precipitation_probability": [0] * count,
+            "precipitation": [0.0] * count,
+            "wind_speed_10m": [5.0] * count,
         }
     }
 
@@ -147,6 +151,22 @@ def test_hourly_scores_are_null_at_night_when_night_washing_is_off(client):
     for hour in tomorrow["hours"]:
         is_daytime = 8 <= hour["hour"] < 18
         assert (hour["score"] is not None) == is_daytime
+
+
+def test_past_days_are_not_returned(client, monkeypatch):
+    monkeypatch.setattr(
+        forecast,
+        "get_forecast_cached",
+        lambda db, lat, lon: CachedForecast(make_raw_from_today(past_days=2), FETCHED_AT),
+    )
+
+    days = client.get("/api/v1/forecast", params=SOFIA).json()["days"]
+
+    today = datetime.now(ZoneInfo("Europe/Sofia")).date()
+    assert [day["date"] for day in days] == [
+        (today + timedelta(days=i)).isoformat() for i in range(7)
+    ]
+    assert all(len(day["hours"]) == 24 for day in days)
 
 
 def test_updated_at_is_converted_to_utc(client, monkeypatch):

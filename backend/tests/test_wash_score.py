@@ -426,3 +426,83 @@ def test_too_late_today_still_has_hours_without_scores():
 
     assert len(first_day.hours) == 24
     assert all(h.score is None for h in first_day.hours)
+
+
+# Past days (history before today, from Open-Meteo's past_days)
+
+
+def make_raw_with_history(past_days: int = 2) -> dict:
+    """Like the real response with past_days=2: the same 7 days from START,
+    plus `past_days` full days of dry, calm history before it.
+    """
+    raw = make_raw()
+    history = past_days * 24
+    first = START - timedelta(hours=history)
+    past_times = [first + timedelta(hours=i) for i in range(history)]
+    hourly = raw["hourly"]
+    hourly["time"] = [t.strftime("%Y-%m-%dT%H:%M") for t in past_times] + hourly["time"]
+    for key in ("temperature_2m", "precipitation_probability", "precipitation",
+                "wind_speed_10m", "snowfall", "dust"):
+        # Repeat the first hour's (dry, calm) value for every past hour
+        hourly[key] = [hourly[key][0]] * history + hourly[key]
+    return raw
+
+
+# Index of START (today 00:00) in make_raw_with_history()
+TODAY = 2 * 24
+
+
+def test_past_days_are_never_returned():
+    results = calculate_wash_scores(make_raw_with_history(), now=START + timedelta(hours=8))
+
+    # Exactly today + 6 days, starting today, each with all 24 hours
+    assert [d.date for d in results] == [
+        START.date() + timedelta(days=i) for i in range(7)
+    ]
+    for day_score in results:
+        assert [h.hour for h in day_score.hours] == list(range(24))
+
+
+def test_dry_history_changes_nothing():
+    # Lookahead, confidence and clean days look only forward,
+    # so dry past days must give exactly the same result as no past days
+    with_history = calculate_wash_scores(make_raw_with_history(), now=START)
+    without_history = calculate_wash_scores(make_raw(), now=START)
+    assert with_history == without_history
+
+
+def test_snow_yesterday_evening_means_salty_roads_this_morning():
+    raw = make_raw_with_history()
+    # 3 cm of snow yesterday 20:00-22:00, dry since midnight
+    for i in range(TODAY - 4, TODAY - 1):
+        raw["hourly"]["snowfall"][i] = 1.0
+
+    first_day = score_for(calculate_wash_scores(raw, now=START + timedelta(hours=8)), 0)
+
+    assert first_day.date == START.date()
+    salty = next(r for r in first_day.reasons if r.code == "salty_roads")
+    assert salty.value == 3.0
+    assert first_day.score == 100 - 15
+
+
+def test_rain_at_23_yesterday_means_wet_roads_at_1_today():
+    raw = make_raw_with_history()
+    raw["hourly"]["precipitation"][TODAY - 1] = 0.5  # yesterday 23:00
+
+    first_day = score_for(calculate_wash_scores(raw, now=START), 0)
+
+    one_am = first_day.hours[1]
+    assert one_am.hour == 1
+    assert one_am.score == 100 - 10 - 5  # wet roads, plus night washing
+    _, reasons = score_hour(parse_hourly(raw), index=TODAY + 1)
+    assert "wet_roads" in [r.code for r in reasons]
+
+
+def test_old_cached_forecast_from_yesterday_starts_today():
+    # A stale fallback downloaded yesterday, before past_days existed:
+    # it starts at midnight yesterday. Yesterday must not be returned.
+    now = START + timedelta(days=1, hours=2)
+    results = calculate_wash_scores(make_raw(), now=now)
+
+    assert results[0].date == now.date()
+    assert len(results) == 6  # what is left of the old 7 days

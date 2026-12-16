@@ -390,6 +390,13 @@ def calculate_wash_scores(
     can pass any moment in time and always get the same result.
     'include_night' comes from the user's settings (24/7 or daytime only).
     """
+    # All hours stay in one list, including the past days Open-Meteo sends
+    # (past_days in weather.py): score_hour looks back from an index, so wet
+    # roads and salty roads at 06:00 today can see last night's rain and
+    # yesterday's snow. Forecasts cached before past_days existed simply start
+    # at midnight today, and the lookbacks see less history, as before.
     hours = parse_hourly(raw)
-    days = sorted({h.time.date() for h in hours})
+    # Past days are history only: never scored, never returned.
+    # The response starts today, whatever the forecast starts with.
+    days = sorted({h.time.date() for h in hours if h.time.date() >= now.date()})
     return [score_day(hours, day, now, include_night) for day in days]

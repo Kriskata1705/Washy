@@ -71,3 +71,25 @@ def test_weather_failure_still_raises(monkeypatch):
 
     with pytest.raises(WeatherServiceError):
         fetch_forecast(42.7, 23.3)
+
+
+def test_both_apis_get_past_days_and_dust_merges_into_past_hours(monkeypatch):
+    # Like the real answers with past_days: both start at midnight 2 days ago
+    times = ["2026-12-14T00:00", "2026-12-14T01:00", "2026-12-16T00:00"]
+    weather_json = {"hourly": {**WEATHER_JSON["hourly"], "time": times}}
+    dust_json = {"hourly": {"time": times, "dust": [60.0, None, 5.0]}}
+    sent_params = {}
+
+    def fake_get(url, params, timeout):
+        sent_params[url] = params
+        answer = weather_json if url == weather.OPEN_METEO_URL else dust_json
+        return httpx.Response(200, json=answer, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(weather.httpx, "get", fake_get)
+
+    forecast = fetch_forecast(42.7, 23.3)
+
+    assert sent_params[weather.OPEN_METEO_URL]["past_days"] == 2
+    assert sent_params[weather.AIR_QUALITY_URL]["past_days"] == 2
+    assert forecast["hourly"]["time"] == times
+    assert forecast["hourly"]["dust"] == [60.0, None, 5.0]

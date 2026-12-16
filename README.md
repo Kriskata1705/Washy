@@ -71,6 +71,9 @@ The day's score is its best hour (the earliest one on ties). Days past the end o
 forecast are treated as *unknown*, not as dry, so they get a moderate assumed rain risk.
 Dust comes from a separate API that covers only about 5 days; if it is down or has no value
 for an hour, the score is calculated without dust.
+Both APIs are asked for the last 2 days too (`past_days=2`), so the "last 6 / 48 hours"
+checks can see last night's rain and yesterday's snow. These past hours are history only:
+the response always starts today and has today + 6 days.
 The algorithm lives in [`backend/app/services/wash_score.py`](backend/app/services/wash_score.py)
 and is covered by unit tests.
 

@@ -18,6 +18,12 @@ HOURLY_VARIABLES = [
 ]
 
 FORECAST_DAYS = 7  # also the maximum the Air Quality API accepts
+# Open-Meteo's forecast starts at midnight today, so in the morning the score
+# could not see last night's rain or yesterday's snow. With past_days the
+# response starts 2 days earlier (2 + 7 = 9 days of hours). These past hours
+# are only history for the lookbacks (wet roads 6 h, salty roads 48 h);
+# wash_score never scores or returns days before today.
+PAST_DAYS = 2
 TIMEZONE = "Europe/Sofia"
 
 
@@ -26,7 +32,7 @@ class WeatherServiceError(Exception):
 
 
 def fetch_forecast(latitude: float, longitude: float) -> dict:
-    """Fetch a 7-day hourly forecast for the given coordinates.
+    """Fetch a 7-day hourly forecast (plus PAST_DAYS of history) for the coordinates.
 
     The Saharan dust forecast is merged in as hourly["dust"] (µg/m³), so the
     rest of the app (cache, database, scoring) still gets one single dict.
@@ -36,6 +42,7 @@ def fetch_forecast(latitude: float, longitude: float) -> dict:
         'longitude': longitude,
         'hourly': ','.join(HOURLY_VARIABLES),
         'forecast_days': FORECAST_DAYS,
+        'past_days': PAST_DAYS,
         'timezone': TIMEZONE,
     }
     try:
@@ -68,7 +75,9 @@ def fetch_dust(latitude: float, longitude: float) -> dict[str, float | None]:
         'longitude': longitude,
         'hourly': 'dust',
         'forecast_days': FORECAST_DAYS,
-        # Same timezone as the weather call, so the time texts match exactly
+        # Same past days and timezone as the weather call, so the time texts
+        # match exactly and the past hours get their dust values too
+        'past_days': PAST_DAYS,
         'timezone': TIMEZONE,
     }
     try:
