@@ -18,7 +18,8 @@ struct WeekStrip: View {
                 .font(.headline)
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 4)
+                .onSky()
+                .padding(.horizontal, 20)
 
             // ScrollViewReader gives us "proxy", which can scroll to an item by its id
             ScrollViewReader { proxy in
@@ -39,10 +40,13 @@ struct WeekStrip: View {
                             .id(day.id)   // the name proxy.scrollTo uses
                         }
                     }
-                    .padding(.horizontal, 4)
                     .padding(.vertical, 2)
                 }
                 .scrollIndicators(.hidden)
+                // The strip itself reaches the screen edges (ForecastView), but
+                // the first and last card start 16 points in, lined up with
+                // the cards above. The middle ones scroll under the edges.
+                .contentMargins(.horizontal, 16, for: .scrollContent)
                 // Keep the selected day visible, e.g. when the best day is at the end
                 .onChange(of: selectedID, initial: true) { _, id in
                     guard let id else { return }
@@ -57,8 +61,9 @@ struct WeekStrip: View {
                 Label("По-бледите дни са далеч напред и прогнозата за тях е по-несигурна.",
                       systemImage: "info.circle")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.8))
-                    .padding(.horizontal, 4)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .onSky()
+                    .padding(.horizontal, 20)
             }
         }
     }
@@ -101,10 +106,12 @@ private struct DayChip: View {
         .padding(.horizontal, 6)
         .background {
             let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-            // The selected day gets a brighter fill and a white edge
+            // The selected day gets a darker fill and a thick white edge.
+            // (A light fill looked nice but made the green/orange/red score
+            // unreadable: under 2:1 contrast. On this fill it stays above 3:1.)
             if isSelected {
-                shape.fill(.white.opacity(0.28))
-                    .overlay(shape.strokeBorder(.white.opacity(0.9), lineWidth: 2))
+                shape.fill(.black.opacity(0.38))
+                    .overlay(shape.strokeBorder(.white, lineWidth: 2.5))
             } else {
                 Color.clear.homeCard(cornerRadius: 20)
             }
@@ -132,7 +139,7 @@ private struct DayChip: View {
         // An array of parts joined with ", " like Python's ", ".join(parts)
         var parts = [weekdayName(day), longDate(day), mood.sky.spokenName]
         parts.append(day.isWashable ? "оценка \(day.score) от 100" : "не е подходящ за миене")
-        parts.append(scoreWord(day))
+        parts.append(heroScoreWord(day))
         if isBest { parts.append("най-добрият ден") }
         if day.confidence == .low { parts.append("несигурна прогноза") }
         return parts.joined(separator: ", ")

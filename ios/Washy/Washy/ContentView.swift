@@ -10,6 +10,9 @@ struct ContentView: View {
     // the same default as the server.
     @AppStorage("includeNight") private var includeNight = true
 
+    // true while the city search sheet is open
+    @State private var isPickingPlace = false
+
     var body: some View {
         NavigationStack {
             // "switch" over the state: one view per situation
@@ -24,14 +27,14 @@ struct ContentView: View {
                     }
                 case .loaded(let forecast):
                     ForecastView(forecast: forecast, place: model.place,
-                                 includeNight: includeNight, offlineNote: model.offlineNote)
+                                 includeNight: includeNight, offlineNote: model.offlineNote,
+                                 onChangePlace: { isPickingPlace = true })
                         .refreshable { await model.load(includeNight: includeNight) }  // pull down to reload
                 }
             }
             .navigationTitle("Washy")
-            // White title and buttons in the top bar: the home screen is always
-            // on a coloured sky, in light and in dark mode
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            // A small title in the bar: the big text at the top is the place name
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Gear button in the top-right corner that opens a small menu
                 Menu {
@@ -50,6 +53,11 @@ struct ContentView: View {
         // previous load is cancelled automatically.
         // The old days were calculated with the other setting, so show the spinner.
         .task(id: includeNight) { await model.load(includeNight: includeNight, showSpinner: true) }
+        // The city search slides up from the bottom. Full height (the default),
+        // so the keyboard and the suggestions have room.
+        .sheet(isPresented: $isPickingPlace) {
+            CitySearchView(model: model)
+        }
     }
 }
 
@@ -63,15 +71,37 @@ struct ForecastView: View {
     // The current time, for the night look. A parameter only so previews can
     // pretend it is 22:00; the app always uses the real time (.now).
     var now: Date = .now
+    // Called by the "Смени" button next to the place name; nil = no button (previews).
+    // A function stored in a variable, like passing a callback in Python.
+    var onChangePlace: (() -> Void)?
 
     // The day shown in the hero; nil = none tapped yet, so the best day is shown.
     @State private var selectedID: String?
+    // The day whose hourly details are open; nil = none (we are on the home screen)
+    @State private var detailID: String?
+    // false while another screen is pushed on top of this one (see onDisappear)
+    @State private var isOnTop = true
+    // true while the car wash map is pushed on top
+    @State private var isShowingMap = false
 
-    // The real light/dark setting of the phone. The cards below are always
-    // drawn in dark mode (white text on the sky), but the detail screen
-    // should open in the user's own mode, so we remember it here.
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // A hand-written init, only because of the last parameter: previews can
+    // start with a given day selected. "_selectedID" is the @State box itself;
+    // State(initialValue:) fills it once, when the screen is created.
+    // (Python analogy: __init__ with default arguments.)
+    init(forecast: ForecastResponse, place: ForecastViewModel.Place = .init(),
+         includeNight: Bool = true, offlineNote: String? = nil,
+         now: Date = .now, selectedID: String? = nil,
+         onChangePlace: (() -> Void)? = nil) {
+        self.forecast = forecast
+        self.place = place
+        self.includeNight = includeNight
+        self.offlineNote = offlineNote
+        self.now = now
+        _selectedID = State(initialValue: selectedID)
+        self.onChangePlace = onChangePlace
+    }
 
     // A computed property: a shortcut, so the code below can keep saying "days"
     var days: [DayScore] { forecast.days }
@@ -92,8 +122,15 @@ struct ForecastView: View {
     var body: some View {
         ScrollView {
             // LazyVStack would only help with very long lists; ours is short
-            VStack(spacing: 16) {
-                PlaceCard(place: place, updatedAt: forecast.updatedAt, offlineNote: offlineNote)
+            VStack(spacing: 20) {
+                PlaceHeader(place: place, updatedAt: forecast.updatedAt, onChange: onChangePlace)
+
+                if let note = place.note {
+                    NoticeCard(text: note, symbol: "location.slash")
+                }
+                if let offlineNote {
+                    NoticeCard(text: offlineNote, symbol: "wifi.slash", isWarning: true)
+                }
 
                 if best == nil {
                     // e.g. a freezing week: no day is worth washing
@@ -101,47 +138,77 @@ struct ForecastView: View {
                 }
 
                 if let selected {
-                    // Tapping the hero opens the hourly details, the same screen
-                    // as before. The detail screen gets the phone's real colour
-                    // scheme back (see colorScheme above).
-                    NavigationLink {
-                        DayDetailView(day: selected)
-                            .environment(\.colorScheme, colorScheme)
+                    // Tapping the hero opens the hourly details. A Button that
+                    // sets detailID (instead of a NavigationLink) lets us know
+                    // right away that the details are opening (see
+                    // preferredColorScheme below).
+                    Button {
+                        detailID = selected.id
                     } label: {
                         HomeHero(day: selected, isBest: selected.id == best?.id, mood: mood)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Отваря прогнозата по часове")
 
-                    // INTEGRATION: cleanliness card ("Колко чиста е колата") goes here,
-                    // right under the hero, e.g. CleanlinessCard(...).homeCard().
-                    // It is built in CleanlinessCard.swift / WashLog.swift by another task.
+                    // "Колко чиста е колата": the "Измих я днес" button and the
+                    // cleanliness meter. It already has its own card background.
+                    CleanlinessCard(days: days)
 
                     WeekStrip(days: days, bestID: best?.id,
                               selectedID: Binding(get: { selected.id }, set: { selectedID = $0 }))
+                        // The strip scrolls from edge to edge of the screen
+                        .padding(.horizontal, -16)
 
                     ReasonsCard(day: selected)
                 } else {
                     ContentUnavailableView("Няма прогноза", systemImage: "calendar.badge.exclamationmark")
                 }
 
-                // INTEGRATION: "Автомивки наблизо" button that opens the map
-                // (CarWashMapView.swift, built by another task) goes here, e.g. a
-                // NavigationLink styled like the "Детайли по часове" capsule.
+                // Opens the car wash map around the place of the forecast
+                // (Sofia when we don't know the coordinates, e.g. an old saved forecast)
+                Button {
+                    isShowingMap = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "car.2.fill")
+                        Text("Автомивки наблизо")
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.bold))
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 11)
+                    .homeCard(cornerRadius: 100)   // a capsule, like "Детайли по часове"
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Показва автомивките около \(place.name ?? "теб") на картата")
 
                 // Reminds the user which hours the suggestions come from
-                Text(includeNight
-                     ? "Включени са и нощните часове (автомивки 24/7)."
-                     : "Само дневни часове, от 8:00 до 18:00.")
+                Label(includeNight
+                      ? "Включени са и нощните часове (автомивки 24/7)."
+                      : "Само дневни часове, от 8:00 до 18:00.",
+                      systemImage: includeNight ? "moon.stars" : "sun.max")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 4)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, 16)
             .padding(.bottom, 24)
-            // Everything on the sky is drawn in dark mode: white text, dark glass
+            // Keep the cards dark-styled even while the details slide in
             .environment(\.colorScheme, .dark)
+        }
+        // The pushed screen for the hourly details. "item:" = open while
+        // detailID is not nil; tapping "back" sets it to nil again.
+        .navigationDestination(item: $detailID) { id in
+            if let day = days.first(where: { $0.id == id }) {
+                DayDetailView(day: day)
+            }
+        }
+        // The car wash map, pushed like the details (see preferredColorScheme below)
+        .navigationDestination(isPresented: $isShowingMap) {
+            CarWashMapView(center: place.coordinate ?? LocationService.sofia)
         }
         // A light "tick" in the hand when another day is picked
         .sensoryFeedback(.selection, trigger: selectedID)
@@ -156,44 +223,84 @@ struct ForecastView: View {
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: mood)
         }
+        // The home screen is always on a coloured sky, so it is drawn in dark
+        // mode (white text, white status bar and title) even when the phone is
+        // in light mode. Pushed screens (the details, later the map) get the
+        // phone's own mode back: nil = "no preference, use the system setting".
+        .preferredColorScheme(detailID == nil && !isShowingMap && isOnTop ? .dark : nil)
+        // onAppear/onDisappear also run when another screen is pushed on top
+        // and when the user comes back
+        .onAppear { isOnTop = true }
+        .onDisappear { isOnTop = false }
     }
 }
 
-// Where the forecast is for, how fresh it is, and any warning
-private struct PlaceCard: View {
+// The big place name at the top, right on the sky, with how fresh the forecast is.
+private struct PlaceHeader: View {
     let place: ForecastViewModel.Place
     let updatedAt: Date
-    let offlineNote: String?
+    var onChange: (() -> Void)?
+
+    // GPS arrow for "my location", a pin for a chosen city,
+    // a crossed-out arrow when we fell back to Sofia
+    private var symbol: String {
+        if place.note != nil { return "location.slash" }
+        return place.isCurrentLocation ? "location.fill" : "mappin.circle.fill"
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 4) {
                 if let name = place.name {
-                    Label(name, systemImage: place.note == nil ? "location.fill" : "location.slash")
-                        .font(.title3.weight(.semibold))
+                    // A Text inside a Text, like an f-string: one text with two
+                    // styles (a small arrow, a big name) that wraps as one.
+                    let arrow = Text(Image(systemName: symbol))
+                        .font(.title3)
+                    Text("\(arrow) \(Text(name).font(.largeTitle.bold()))")
+                        .accessibilityLabel(name)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                Spacer()
-                // INTEGRATION: city picker button (CitySearchView.swift / SavedPlaces.swift,
-                // built by another task) goes here, e.g. a "Смени" button that opens
-                // the city search as a sheet.
+                // "Обновено преди 5 мин" — how fresh the forecast is
+                UpdatedText(date: updatedAt)
             }
-            // "Обновено преди 5 мин" — how fresh the forecast is
-            UpdatedText(date: updatedAt)
-            if let note = place.note {
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            if let offlineNote {
-                Label(offlineNote, systemImage: "wifi.slash")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(.orange)
+            Spacer(minLength: 0)
+            // Opens the city search ("if let" = only when a callback was given)
+            if let onChange {
+                Button("Смени", systemImage: "magnifyingglass", action: onChange)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .homeCard(cornerRadius: 100)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Смени мястото")
             }
         }
         .foregroundStyle(.white)
+        .onSky()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .homeCard()
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
+    }
+}
+
+// A small card for a warning: no location access, or showing a saved forecast offline
+private struct NoticeCard: View {
+    let text: String
+    let symbol: String
+    var isWarning = false
+
+    var body: some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(isWarning ? .orange : .white)
+        }
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .homeCard(cornerRadius: 16)
     }
 }
 
@@ -254,7 +361,8 @@ struct UpdatedText: View {
             Label(updatedText(date, now: context.date),
                   systemImage: isStale ? "exclamationmark.triangle.fill" : "clock")
                 .font(.footnote)
-                .foregroundStyle(isStale ? .orange : .secondary)
+                // Not ".secondary": that grey is too faint on a bright sky
+                .foregroundStyle(isStale ? .orange : .white.opacity(0.8))
         }
     }
 }
@@ -264,12 +372,25 @@ struct UpdatedText: View {
 // The spinner, on the same sky as the loaded screen
 struct LoadingView: View {
     var body: some View {
-        ProgressView("Зареждане на прогнозата…")
-            .tint(.white)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { WeatherBackground(mood: WeatherMood(sky: .clear, isNight: WeatherMood.isDark(at: .now))) }
-            .environment(\.colorScheme, .dark)
+        VStack(spacing: 16) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(.white)
+            Text("Гледаме към небето…")
+                .font(.headline)
+            Text("Зареждаме прогнозата за следващите 7 дни.")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.8))
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(.white)
+        .onSky()
+        .padding(32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { WeatherBackground(mood: WeatherMood(sky: .clear, isNight: WeatherMood.isDark(at: .now))) }
+        // VoiceOver reads the whole block as one sentence
+        .accessibilityElement(children: .combine)
+        .preferredColorScheme(.dark)   // white title and status bar on the sky
     }
 }
 
@@ -279,16 +400,28 @@ struct ErrorView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Нещо се обърка", systemImage: "wifi.exclamationmark")
+            Label("Нещо се обърка", systemImage: "cloud.bolt.fill")
+                .foregroundStyle(.white)
         } description: {
             Text(message)
+                .foregroundStyle(.white.opacity(0.85))
         } actions: {
-            Button("Опитай пак", action: retry)
-                .buttonStyle(.borderedProminent)
+            Button(action: retry) {
+                Label("Опитай пак", systemImage: "arrow.clockwise")
+                    .font(.headline)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+            }
+            // A white pill with dark text: stands out on the grey storm sky
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(.white)
+            .foregroundStyle(.black)
         }
-        .foregroundStyle(.white)
-        .background { WeatherBackground(mood: WeatherMood(sky: .cloudy)) }
-        .environment(\.colorScheme, .dark)
+        .symbolRenderingMode(.hierarchical)
+        .onSky()
+        .background { WeatherBackground(mood: WeatherMood(sky: .rain)) }
+        .preferredColorScheme(.dark)
     }
 }
 
@@ -347,14 +480,26 @@ func cleanDaysText(_ day: DayScore) -> String? {
 extension ForecastResponse {
     // The example week, with the hours of day 3 (the best day) replaced, so
     // the hero and the sky show the given weather.
-    static func preview(coldest: Double, warmest: Double, rainChance: Double,
+    // "score" (optional) also changes the day's score, with matching reasons:
+    // 0 = not washable (snow), anything else = a rainy, weak day.
+    static func preview(coldest: Double, warmest: Double, rainChance: Double, score: Int? = nil,
                         firstDate: String? = nil, updatedAgo: TimeInterval = 5 * 60) -> ForecastResponse {
         var days = DayScore.examples
         let best = days[2]
-        days[2] = DayScore(date: best.date, score: best.score, bestHour: best.bestHour,
-                           cleanDays: best.cleanDays, cleanDaysIsMinimum: best.cleanDaysIsMinimum,
-                           confidence: best.confidence, reasons: best.reasons,
-                           hours: DayScore.exampleHours(score: best.score, bestHour: best.bestHour,
+        let newScore = score ?? best.score
+        let bestHour = newScore == 0 ? nil : best.bestHour
+        let reasons = switch score {
+        case nil: best.reasons
+        case 0: [Reason(code: "snow_ahead", value: nil, daysAhead: 1),
+                 Reason(code: "freezing", value: -2, daysAhead: nil)]
+        default: [Reason(code: "rain_risk", value: rainChance, daysAhead: 0),
+                  Reason(code: "expected_precipitation_mm", value: 4.1, daysAhead: nil)]
+        }
+        days[2] = DayScore(date: best.date, score: newScore, bestHour: bestHour,
+                           cleanDays: score == nil ? best.cleanDays : 0,
+                           cleanDaysIsMinimum: best.cleanDaysIsMinimum,
+                           confidence: best.confidence, reasons: reasons,
+                           hours: DayScore.exampleHours(score: newScore, bestHour: bestHour,
                                                         coldest: coldest, warmest: warmest,
                                                         rainChance: rainChance))
         if let firstDate {
@@ -382,23 +527,25 @@ extension ForecastResponse {
     NavigationStack {
         ForecastView(forecast: .example, place: .init(name: "Пловдив"))
             .navigationTitle("Washy")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 #Preview("Дъжд") {
     NavigationStack {
-        ForecastView(forecast: .preview(coldest: 6, warmest: 11, rainChance: 80), place: .init(name: "Варна"))
+        ForecastView(forecast: .preview(coldest: 6, warmest: 11, rainChance: 80, score: 34),
+                     place: .init(name: "Варна"), selectedID: "2026-12-05")
             .navigationTitle("Washy")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
 #Preview("Сняг") {
     NavigationStack {
-        ForecastView(forecast: .preview(coldest: -2, warmest: 1, rainChance: 75), place: .init(name: "Банско"))
+        ForecastView(forecast: .preview(coldest: -2, warmest: 1, rainChance: 75, score: 0),
+                     place: .init(name: "Банско"), selectedID: "2026-12-05")
             .navigationTitle("Washy")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -407,7 +554,7 @@ extension ForecastResponse {
         ForecastView(forecast: .preview(coldest: 2, warmest: 8, rainChance: 5, firstDate: ForecastResponse.todayText),
                      place: .init(name: "София"), now: ForecastResponse.tonight)
             .navigationTitle("Washy")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -418,7 +565,7 @@ extension ForecastResponse {
                      place: .init(name: "Пловдив"),
                      offlineNote: "Няма връзка — показваме последната запазена прогноза.")
             .navigationTitle("Washy")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -426,15 +573,23 @@ extension ForecastResponse {
     NavigationStack {
         ForecastView(forecast: .example, place: .init(name: "Пловдив"))
             .navigationTitle("Washy")
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
     }
     .dynamicTypeSize(.accessibility3)
 }
 
 #Preview("Зареждане") {
-    LoadingView()
+    NavigationStack {
+        LoadingView()
+            .navigationTitle("Washy")
+            .navigationBarTitleDisplayMode(.inline)
+    }
 }
 
 #Preview("Грешка") {
-    ErrorView(message: "Няма връзка със сървъра.") {}
+    NavigationStack {
+        ErrorView(message: "Няма връзка със сървъра.") {}
+            .navigationTitle("Washy")
+            .navigationBarTitleDisplayMode(.inline)
+    }
 }

@@ -8,50 +8,68 @@ struct HomeHero: View {
     let isBest: Bool       // this is the recommended day of the week
     let mood: WeatherMood
 
+    // The user's text size. At the biggest (accessibility) sizes the top row
+    // stacks vertically, so the words get the full width.
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        VStack(spacing: 14) {
-            // Top row: why this day is shown, plus its weather symbol
-            HStack(alignment: .firstTextBaseline) {
+        VStack(spacing: 16) {
+            // Top row: why this day is shown, plus its weather symbol.
+            // AnyLayout lets us switch between a row and a column without
+            // rebuilding the views inside (so the switch can animate).
+            let topLayout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .center))
+            topLayout {
                 if isBest {
                     Label("Най-добрият ден за миене", systemImage: "star.fill")
                         .labelStyle(BadgeLabelStyle())
                 } else {
-                    Text(longDate(day).capitalized(with: Locale(identifier: "bg_BG")))
+                    Text(capitalizedFirst(longDate(day)))
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(.white.opacity(0.16), in: .capsule)
                 }
                 Spacer(minLength: 8)
                 Image(systemName: mood.symbol)
                     .symbolRenderingMode(.multicolor)
-                    .font(.title2)
+                    .font(.largeTitle)
                     .accessibilityLabel(mood.sky.spokenName)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             ScoreRing(score: day.score, isWashable: day.isWashable)
 
             VStack(spacing: 4) {
-                Text(scoreWord(day))
-                    .font(.title.bold())
+                Text(heroScoreWord(day))
+                    .font(.largeTitle.bold())
                 // When to wash: "събота, 5 декември, в 8:00"
                 if day.isWashable, let hour = day.bestHour {
                     Text(isBest ? "\(longDate(day)), в \(hour):00" : "Най-добре в \(hour):00")
                         .font(.headline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.85))
+                } else if let reason = day.reasons.first {
+                    // Not washable: say the main reason ("Замръзване: -3 °C" ...)
+                    Text(reason.text)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
             }
             .multilineTextAlignment(.center)
+            // Allows the text to wrap onto more lines at large text sizes
+            .fixedSize(horizontal: false, vertical: true)
 
             if let clean = cleanDaysText(day) {
-                HStack(spacing: 12) {
-                    CarBadge(mood: mood, isGoodDay: day.isWashable && day.score >= 75)
+                HStack(spacing: 14) {
+                    HeroCar(mood: mood, isGoodDay: day.isWashable && day.score >= 75)
                     Text(clean)
-                        .font(.subheadline.weight(.medium))
-                        // Allows the text to wrap onto more lines at large text sizes
+                        .font(.subheadline.weight(.semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
-                .padding(12)
-                .background(.white.opacity(0.10), in: .rect(cornerRadius: 16))
+                .padding(14)
+                .homeCard(cornerRadius: 18)
             }
 
             // Far-ahead days: say why the card looks less sure
@@ -59,31 +77,35 @@ struct HomeHero: View {
                 Label("Денят е далеч напред – прогнозата може да се промени.",
                       systemImage: "questionmark.circle")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            // Looks like a button; the real button is the whole card (see ForecastView)
-            HStack(spacing: 4) {
+            // Looks like a button; the real button is the whole hero (see ForecastView)
+            HStack(spacing: 6) {
+                Image(systemName: "chart.bar.xaxis")
                 Text("Детайли по часове")
                 Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
+                    .font(.footnote.weight(.bold))
             }
             .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.white.opacity(0.18), in: .capsule)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 11)
+            .homeCard(cornerRadius: 100)   // a big radius = a capsule
         }
         .foregroundStyle(.white)
-        .padding(20)
+        .onSky()
+        .padding(.horizontal, 4)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
-        .homeCard(cornerRadius: 28)
+        // The whole hero is tappable, also the empty space between the parts
+        .contentShape(.rect)
     }
 }
 
 // The car "illustration": a side view of a car with a small weather sign over it
 // (sparkles on a great day, rain drops, snowflakes...). SF Symbols only.
-struct CarBadge: View {
+struct HeroCar: View {
     let mood: WeatherMood
     let isGoodDay: Bool
 
@@ -120,6 +142,13 @@ struct CarBadge: View {
     }
 }
 
+// "събота, 5 декември" -> "Събота, 5 декември": only the first letter.
+// (".capitalized" would also give "Декември", wrong in Bulgarian.)
+// Python: text[:1].upper() + text[1:]
+private func capitalizedFirst(_ text: String) -> String {
+    text.prefix(1).uppercased() + text.dropFirst()
+}
+
 // A label drawn as a small pill: yellow star + text, used for "the best day"
 private struct BadgeLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -128,6 +157,9 @@ private struct BadgeLabelStyle: LabelStyle {
             configuration.title
         }
         .font(.subheadline.weight(.semibold))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.16), in: .capsule)
     }
 }
 

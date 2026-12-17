@@ -11,6 +11,12 @@ struct ScoreRing: View {
     @ScaledMetric(relativeTo: .largeTitle) private var diameter = 168.0
     @ScaledMetric(relativeTo: .largeTitle) private var lineWidth = 14.0
 
+    // At the biggest text sizes the ring would no longer fit next to the
+    // other content, so it stops growing at 240 points (the number inside
+    // shrinks a little to fit, see minimumScaleFactor).
+    private var size: Double { min(diameter, 240) }
+    private var stroke: Double { min(lineWidth, 20) }
+
     // How full the ring is, 0.0 ... 1.0
     private var progress: Double { isWashable ? Double(score) / 100 : 0 }
 
@@ -18,7 +24,7 @@ struct ScoreRing: View {
         ZStack {
             // The empty track, all the way round
             Circle()
-                .stroke(.white.opacity(0.18), lineWidth: lineWidth)
+                .stroke(.white.opacity(0.18), lineWidth: stroke)
 
             // The filled part. ".trim(from:to:)" draws only a piece of the circle;
             // when "progress" changes inside withAnimation, SwiftUI animates the
@@ -26,13 +32,15 @@ struct ScoreRing: View {
             Circle()
                 .trim(from: 0, to: progress)
                 .stroke(scoreColor(score).gradient,
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                        style: StrokeStyle(lineWidth: stroke, lineCap: .round))
                 // A circle starts drawing at 3 o'clock; turn it to start at 12
                 .rotationEffect(.degrees(-90))
+                // A soft glow in the ring's colour, as if it shines on the sky
+                .shadow(color: scoreColor(score).opacity(0.6), radius: 10)
 
             VStack(spacing: 0) {
                 Text(isWashable ? "\(score)" : "–")
-                    .font(.system(size: diameter * 0.36, weight: .bold, design: .rounded))
+                    .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
                     // The digits roll like a counter when the number changes
                     .contentTransition(.numericText(value: Double(score)))
                     .monospacedDigit()
@@ -42,23 +50,23 @@ struct ScoreRing: View {
             }
             .minimumScaleFactor(0.6)
         }
-        .frame(width: diameter, height: diameter)
-        .padding(lineWidth / 2)
+        .frame(width: size, height: size)
+        .padding(stroke / 2)
         // VoiceOver reads one sentence instead of the separate parts
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(isWashable ? "Оценка \(score) от 100" : "Не е подходящо за миене")
     }
 }
 
-// The score in one or two words, so it is never told by colour only.
-// The limits match scoreColor(): 75+ green, 50–74 orange, below 50 red.
-func scoreWord(_ day: DayScore) -> String {
+// The score in one or two words for the home screen, so it is never told by
+// colour only. The limits match scoreColor(): 75+ green, 50–74 orange, below 50 red.
+// (DayDetailView has a longer version, scoreWord(), for its header.)
+func heroScoreWord(_ day: DayScore) -> String {
     guard day.isWashable else { return "Не мий" }
     switch day.score {
     case 75...: return "Отличен ден"
     case 50..<75: return "Добър ден"
-    case 30..<50: return "Става"
-    default: return "Не мий"
+    default: return "Слаб ден"
     }
 }
 

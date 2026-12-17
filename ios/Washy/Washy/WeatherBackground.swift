@@ -44,17 +44,17 @@ struct WeatherBackground: View {
         }
         switch mood.sky {
         case .clear:
-            return [Color(red: 0.10, green: 0.34, blue: 0.72), Color(red: 0.25, green: 0.53, blue: 0.84)]
+            return [Color(red: 0.10, green: 0.34, blue: 0.72), Color(red: 0.20, green: 0.46, blue: 0.78)]
         case .cloudy:
-            return [Color(red: 0.27, green: 0.34, blue: 0.43), Color(red: 0.43, green: 0.50, blue: 0.58)]
+            return [Color(red: 0.27, green: 0.34, blue: 0.43), Color(red: 0.38, green: 0.45, blue: 0.53)]
         case .rain:
             return [Color(red: 0.16, green: 0.22, blue: 0.30), Color(red: 0.30, green: 0.36, blue: 0.44)]
         case .snow:
-            return [Color(red: 0.27, green: 0.37, blue: 0.50), Color(red: 0.47, green: 0.57, blue: 0.68)]
+            return [Color(red: 0.27, green: 0.37, blue: 0.50), Color(red: 0.40, green: 0.50, blue: 0.62)]
         case .frost:
-            return [Color(red: 0.16, green: 0.30, blue: 0.48), Color(red: 0.40, green: 0.55, blue: 0.70)]
+            return [Color(red: 0.16, green: 0.30, blue: 0.48), Color(red: 0.32, green: 0.47, blue: 0.64)]
         case .dust:
-            return [Color(red: 0.47, green: 0.30, blue: 0.16), Color(red: 0.68, green: 0.48, blue: 0.28)]
+            return [Color(red: 0.47, green: 0.30, blue: 0.16), Color(red: 0.60, green: 0.40, blue: 0.22)]
         }
     }
 
@@ -77,7 +77,8 @@ struct WeatherBackground: View {
         case .clear where mood.isNight, .cloudy where mood.isNight:
             Stars()
         case .clear:
-            Glow(color: .yellow, opacity: 0.45, at: .topTrailing)
+            // A warm white, not yellow: yellow mixed into blue turns olive green
+            Glow(color: Color(red: 1, green: 0.9, blue: 0.7), opacity: 0.75, at: .topTrailing)
         case .cloudy:
             Glow(color: .white, opacity: 0.22, at: .topLeading)
         }
@@ -94,6 +95,9 @@ private struct Glow: View {
     var body: some View {
         RadialGradient(colors: [color.opacity(opacity), .clear],
                        center: at, startRadius: 0, endRadius: 420)
+            // "screen" only ever lightens what is below, like light shining
+            // through, so the sky's colour stays clean
+            .blendMode(.screen)
     }
 }
 
@@ -202,18 +206,29 @@ extension View {
     }
 }
 
+extension View {
+    // A soft dark shadow under white text that sits right on the sky (no card),
+    // so it stays readable where the sky is bright, e.g. near the sun glow.
+    func onSky() -> some View {
+        shadow(color: .black.opacity(0.3), radius: 8, y: 1)
+    }
+}
+
 // A ViewModifier is a reusable bundle of modifiers (padding, background, ...),
 // used above through .homeCard(). Python analogy: a decorator for views.
 private struct HomeCard: ViewModifier {
     let cornerRadius: CGFloat
     // "Reduce Transparency" in the iPhone's accessibility settings: no see-through cards then
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    // "Increase Contrast" in the accessibility settings: solid cards and a brighter edge
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let isSolid = reduceTransparency || contrast == .increased
         content
             .background {
-                if reduceTransparency {
+                if isSolid {
                     shape.fill(Color(red: 0.11, green: 0.13, blue: 0.17))
                 } else {
                     // A blur of what is behind ("material"), darkened a little for contrast
@@ -222,7 +237,7 @@ private struct HomeCard: ViewModifier {
                 }
             }
             // A thin light edge, like the rim of a glass
-            .overlay(shape.strokeBorder(.white.opacity(0.15), lineWidth: 1))
+            .overlay(shape.strokeBorder(.white.opacity(contrast == .increased ? 0.6 : 0.15), lineWidth: 1))
     }
 }
 
