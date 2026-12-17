@@ -2,15 +2,20 @@ import SwiftUI
 
 // The "Колко е чиста колата" card for the home screen.
 //
-// Usage: CleanlinessCard(days: forecast.days)
+// Usage: CleanlinessCard(days: forecast.days, appColorScheme: colorScheme)
 // It loads and saves its own data (WashTracker.shared), records the weather of
 // the hours that are over, and opens the wash history by itself, so the
 // screen that shows it only has to pass in the forecast.
 //
-// The background is a material (frosted glass), so the card stays readable
-// on top of a colorful, gradient home screen in light and dark mode.
+// The card already has its padding and the home screen's glass background
+// (.homeCard() from WeatherBackground.swift): do not add another one around it.
 struct CleanlinessCard: View {
     let days: [DayScore]
+    // The phone's real light/dark setting, for the history sheet. The home
+    // screen forces dark mode on everything on the sky, and a sheet inherits
+    // that; passing the real scheme in gives the sheet the normal look.
+    // nil = keep whatever the surroundings use.
+    var appColorScheme: ColorScheme? = nil
     // A plain property is enough: @Observable classes are watched by SwiftUI
     // wherever they are read, no @State or @ObservedObject needed.
     var tracker: WashTracker = .shared
@@ -18,6 +23,9 @@ struct CleanlinessCard: View {
     // The wash that can still be undone, for a few seconds after the tap
     @State private var undoableWash: WashEntry?
     @State private var showHistory = false
+    @State private var showAddWash = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         // Redraw every 5 minutes, so "Измита днес" becomes "Измита вчера"
@@ -25,9 +33,12 @@ struct CleanlinessCard: View {
         TimelineView(.periodic(from: .now, by: 5 * 60)) { context in
             content(now: context.date)
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.regularMaterial, in: .rect(cornerRadius: 24, style: .continuous))
+        .padding(16)
+        .homeCard()
+        // The glass is always dark, so the text must always be light, even
+        // when the phone is in light mode (black text on dark glass is unreadable)
+        .environment(\.colorScheme, .dark)
         // Recording is cheap and safe to repeat (a recorded hour is replaced,
         // never added twice), so: now, and again every 15 minutes while the
         // card is on screen. "id:" restarts the loop when a new forecast arrives.
@@ -41,6 +52,11 @@ struct CleanlinessCard: View {
         .sensoryFeedback(.success, trigger: tracker.log.washes.count) { old, new in new > old }
         .sheet(isPresented: $showHistory) {
             WashHistoryView(tracker: tracker)
+                .environment(\.colorScheme, appColorScheme ?? colorScheme)
+        }
+        .sheet(isPresented: $showAddWash) {
+            WashAddSheet(tracker: tracker)
+                .environment(\.colorScheme, appColorScheme ?? colorScheme)
         }
     }
 
@@ -64,16 +80,27 @@ struct CleanlinessCard: View {
             } else {
                 emptyState
                 washButton(lastWash: nil, now: now)
+                // Washed a few days ago? Then start from that day
+                Button("Измих я по-рано…") { showAddWash = true }
+                    .font(.subheadline.weight(.medium))
+                    .buttonStyle(.borderless)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHint("Избери деня, в който е измита колата")
             }
         }
     }
 
     private var header: some View {
-        HStack {
+        // Side by side; under each other at the largest text sizes, so the
+        // words are not broken in the middle ("Чист-ота")
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout())
+        return layout {
             Text("Чистота на колата")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            Spacer()
+            if !typeSize.isAccessibilitySize { Spacer() }   // a Spacer in a VStack would push down
             if !tracker.log.washes.isEmpty {
                 Button {
                     showHistory = true
@@ -89,7 +116,10 @@ struct CleanlinessCard: View {
 
     // Never washed: invite the user to start
     private var emptyState: some View {
-        HStack(alignment: .top, spacing: 14) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+        return layout {
             CarBadge(percent: 100, level: nil)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Кога я изми за последно?")
@@ -143,7 +173,10 @@ struct CleanlinessCard: View {
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
-            .buttonStyle(.glassProminent)
+            // A normal filled button: Apple keeps Liquid Glass for floating bars
+            // and controls, not for buttons inside content cards
+            .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .accessibilityHint("Записва, че колата е измита сега")
         }
     }
@@ -167,12 +200,20 @@ private struct CleanlinessSummary: View {
             : AnyLayout(HStackLayout(alignment: .center, spacing: 14))
     }
 
+    // "25 %" and "Мръсна" on one baseline; the word goes under the number
+    // at the largest text sizes, so it is not split ("Мръс-на")
+    private var numberLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             layout {
                 CarBadge(percent: report.percent, level: report.level)
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    numberLayout {
                         Text("\(Int(report.percent.rounded()))%")
                             .font(.system(size: percentSize, weight: .bold, design: .rounded))
                             .monospacedDigit()
@@ -267,27 +308,31 @@ private struct CarBadge: View {
 
     @ScaledMetric(relativeTo: .largeTitle) private var size = 64.0
 
-    // Where the spots go, as fractions of the badge (x, y, size)
+    // Where the spots go, as fractions of the badge (x, y, size): all on the
+    // car's body. A tuple is like a Python tuple: (0.33, 0.52, 0.09)
     private static let spots: [(Double, Double, Double)] = [
-        (0.30, 0.58, 0.10), (0.52, 0.50, 0.07), (0.68, 0.60, 0.09),
-        (0.42, 0.66, 0.06), (0.60, 0.42, 0.05), (0.24, 0.48, 0.05),
+        (0.33, 0.52, 0.09), (0.50, 0.47, 0.07), (0.64, 0.54, 0.08),
+        (0.42, 0.56, 0.06), (0.58, 0.44, 0.05), (0.72, 0.50, 0.05),
     ]
+    // Dark mud: stands out on the light car
+    private static let mud = Color(red: 0.36, green: 0.24, blue: 0.13)
 
     private var tint: Color { level?.color ?? .accentColor }
     private var dirt: Double { (100 - percent) / 100 }   // 0 = clean, 1 = filthy
 
     var body: some View {
         ZStack {
-            Circle().fill(tint.opacity(0.18))
+            Circle().fill(tint.opacity(0.28))
+            // The car itself is light; the circle around it carries the colour
             Image(systemName: "car.side.fill")
                 .font(.system(size: size * 0.42))
-                .foregroundStyle(tint)
+                .foregroundStyle(.white.opacity(0.92))
             // Dirt: more spots and darker as cleanliness drops
             ForEach(Self.spots.indices, id: \.self) { index in
                 let spot = Self.spots[index]
                 if dirt > Double(index) * 0.1 {
                     Circle()
-                        .fill(Color.brown.opacity(0.35 + dirt * 0.5))
+                        .fill(Self.mud.opacity(0.45 + dirt * 0.5))
                         .frame(width: size * spot.2, height: size * spot.2)
                         .position(x: size * spot.0, y: size * spot.1)
                 }
