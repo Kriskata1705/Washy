@@ -19,9 +19,9 @@ struct CarWash: Identifiable {
     var distanceText: String { Self.format(distance: distance) }
 
     static func format(distance meters: CLLocationDistance) -> String {
-        if meters < 1_000 {
-            // Round to 10 m: "850 м", not "847 м" (GPS isn't that precise anyway)
-            let rounded = Int((meters / 10).rounded()) * 10
+        // Round to 10 m: "850 м", not "847 м" (GPS isn't that precise anyway)
+        let rounded = Int((meters / 10).rounded()) * 10
+        if rounded < 1_000 {   // checked after rounding, so 997 m becomes "1,0 км", not "1000 м"
             return "\(rounded) м"
         }
         // Bulgarian uses a comma for decimals: "1,2 км"

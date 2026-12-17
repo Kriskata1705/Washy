@@ -29,6 +29,8 @@ struct CarWashMapView: View {
     // When they are far apart, we offer "Търси в тази зона".
     @State private var searchedCenter: CLLocationCoordinate2D
     @State private var visibleCenter: CLLocationCoordinate2D?
+    // How far the camera is from the ground (metres) = the zoom level the user chose
+    @State private var cameraDistance: CLLocationDistance = 8_000
     // Bumped by one to start a new search (see .task(id:) below)
     @State private var searchNumber = 0
     // The car wash whose Apple Maps place card is open; nil = closed
@@ -69,8 +71,10 @@ struct CarWashMapView: View {
                     .tag(wash.id)   // the value written into selectedID when tapped
             }
         }
-        // Hide Apple's own shops and cafés, so only our car washes stand out
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        // Hide Apple's own shops and cafés, and use the "muted" (paler) map colours,
+        // so our car wash markers stand out (Apple's HIG suggests muted for maps
+        // that carry a lot of their own content)
+        .mapStyle(.standard(emphasis: .muted, pointsOfInterest: .excludingAll))
         .mapControls {
             MapUserLocationButton()
             MapCompass()
@@ -79,6 +83,12 @@ struct CarWashMapView: View {
         // Runs when the user stops moving the map
         .onMapCameraChange(frequency: .onEnd) { context in
             visibleCenter = context.region.center
+            cameraDistance = context.camera.distance
+        }
+        // Whenever something gets selected (marker or list row), bring it to the
+        // middle of the visible map so the card never hides it
+        .onChange(of: selectedID) {
+            if let selected { focus(on: selected) }
         }
         .overlay(alignment: .top) {
             if movedFarAway && loadState != .loading {
@@ -120,13 +130,20 @@ struct CarWashMapView: View {
     @ViewBuilder
     private var bottomPanel: some View {
         if let selected {
-            CarWashCard(
+            let card = CarWashCard(
                 wash: selected,
                 onNavigate: { navigate(to: selected) },
                 onCall: { call(selected) },
                 onShowDetails: { placeCardItem = selected.mapItem },
                 onClose: { selectedID = nil }
             )
+            // With the largest text sizes the card can get taller than half the
+            // screen; then it scrolls instead of pushing the map away
+            ViewThatFits(in: .vertical) {
+                card
+                ScrollView { card }
+            }
+            .frame(maxHeight: availableHeight * 0.55)
             .panelBackground()
         } else {
             resultsPanel
@@ -232,10 +249,15 @@ struct CarWashMapView: View {
     }
 
     private func select(_ wash: CarWash) {
-        selectedID = wash.id
-        // Move the map to the car wash, keeping the current zoom level
+        selectedID = wash.id   // .onChange(of: selectedID) above moves the map
+    }
+
+    // Moves the map to the car wash. Keeps the user's zoom if they are already
+    // close in; zooms in to about street level (4 km) if they are far out.
+    private func focus(on wash: CarWash) {
         withAnimation {
-            position = .camera(MapCamera(centerCoordinate: wash.coordinate, distance: 4_000))
+            position = .camera(MapCamera(centerCoordinate: wash.coordinate,
+                                         distance: min(cameraDistance, 4_000)))
         }
     }
 
@@ -270,12 +292,22 @@ private func phoneURL(for wash: CarWash) -> URL? {
 // One line of the list: name, address, and the distance on the right
 private struct CarWashRow: View {
     let wash: CarWash
+    // The text size chosen in Settings (Dynamic Type)
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: "bubbles.and.sparkles.fill")
-                .foregroundStyle(.blue)
-                .accessibilityHidden(true)   // decoration only
+        // With the very large "accessibility" text sizes there is no room for the
+        // distance on the right, so it goes under the name instead.
+        // AnyLayout lets us switch between HStack and VStack like a variable.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+        layout {
+            if !typeSize.isAccessibilitySize {   // no room for the icon at huge sizes
+                Image(systemName: "bubbles.and.sparkles.fill")
+                    .foregroundStyle(.blue)
+                    .accessibilityHidden(true)   // decoration only
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(wash.name)
                     .font(.body.weight(.medium))
@@ -286,7 +318,9 @@ private struct CarWashRow: View {
                 }
                 CarWashTags(wash: wash)
             }
-            Spacer(minLength: 8)
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+            }
             Text(wash.distanceText)
                 .font(.subheadline)
                 .monospacedDigit()
