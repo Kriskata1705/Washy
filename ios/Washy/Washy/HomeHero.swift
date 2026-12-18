@@ -112,6 +112,11 @@ struct HeroCar: View {
     // Grows with Dynamic Type like the text next to it
     @ScaledMetric(relativeTo: .title) private var size = 30.0
 
+    // Настройки → "Цвят на колата". Saved as text ("red"); CarColor(rawValue:)
+    // turns it back into the enum, with white for anything unknown.
+    @AppStorage(SettingsKey.carColor) private var carColorName = SettingsDefault.carColor
+    private var carColor: CarColor { CarColor(rawValue: carColorName) ?? .white }
+
     // The small sign above the car, or nil for none
     private var sign: (symbol: String, color: Color)? {
         if isGoodDay { return ("sparkles", .yellow) }
@@ -126,7 +131,16 @@ struct HeroCar: View {
     var body: some View {
         Image(systemName: "car.side.fill")
             .font(.system(size: size))
-            .foregroundStyle(.white)
+            .foregroundStyle(carColor.color)
+            // Dark cars get a thin light outline (the same symbol, not filled)
+            // drawn on top, so they don't vanish on the dark glass card
+            .overlay {
+                if let outline = carColor.outline {
+                    Image(systemName: "car.side")
+                        .font(.system(size: size))
+                        .foregroundStyle(outline)
+                }
+            }
             // "overlay(alignment:)" places a view on top, here in the top-right corner
             .overlay(alignment: .topTrailing) {
                 // "if let" with a tuple: only when there is a sign

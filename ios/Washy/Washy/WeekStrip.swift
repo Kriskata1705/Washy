@@ -9,6 +9,8 @@ struct WeekStrip: View {
     // (ForecastView). Writing to it changes the parent's value, and the parent
     // redraws. Python analogy: passing a mutable reference instead of a copy.
     @Binding var selectedID: String?
+    // The weekdays the user washes on (Настройки → Дни); the others look faded
+    var allowedWeekdays: WashWeekdays = .all
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -34,7 +36,8 @@ struct WeekStrip: View {
                                     selectedID = day.id
                                 }
                             } label: {
-                                DayChip(day: day, isBest: day.id == bestID, isSelected: day.id == selectedID)
+                                DayChip(day: day, isBest: day.id == bestID, isSelected: day.id == selectedID,
+                                        isAllowed: allowedWeekdays.allows(day))
                             }
                             .buttonStyle(.plain)
                             .id(day.id)   // the name proxy.scrollTo uses
@@ -57,6 +60,14 @@ struct WeekStrip: View {
             }
 
             // Explains the dimmed days, only when there are some
+            if days.contains(where: { !allowedWeekdays.allows($0) }) {
+                Label("Най-бледи са дните, в които не миеш (виж Настройки).",
+                      systemImage: "calendar")
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .onSky()
+                    .padding(.horizontal, 20)
+            }
             if days.contains(where: { $0.confidence == .low }) {
                 Label("По-бледите дни са далеч напред и прогнозата за тях е по-несигурна.",
                       systemImage: "info.circle")
@@ -74,6 +85,7 @@ private struct DayChip: View {
     let day: DayScore
     let isBest: Bool
     let isSelected: Bool
+    var isAllowed = true   // false = a weekday the user does not wash on
 
     @ScaledMetric(relativeTo: .body) private var width = 68.0
 
@@ -125,13 +137,22 @@ private struct DayChip: View {
                     .padding(7)
             }
         }
-        // Far-ahead days are less certain: show them dimmed
-        .opacity(day.confidence == .low && !isSelected ? 0.6 : 1)
+        .opacity(fade)
         // VoiceOver: one sentence per card, and "selected" for the chosen one
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spokenText(mood: mood))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityHint("Показва този ден горе")
+    }
+
+    // How see-through the card is. Far-ahead days are less certain, so they
+    // are dimmed; days the user does not wash on are even fainter.
+    // The selected day is always fully visible.
+    private var fade: Double {
+        if isSelected { return 1 }
+        if !isAllowed { return 0.45 }
+        if day.confidence == .low { return 0.6 }
+        return 1
     }
 
     // "Събота, 5 декември, слънчево, оценка 82 от 100, Отличен ден, най-добрият ден"
@@ -141,6 +162,7 @@ private struct DayChip: View {
         parts.append(day.isWashable ? "оценка \(day.score) от 100" : "не е подходящ за миене")
         parts.append(heroScoreWord(day))
         if isBest { parts.append("най-добрият ден") }
+        if !isAllowed { parts.append("не е от твоите дни за миене") }
         if day.confidence == .low { parts.append("несигурна прогноза") }
         return parts.joined(separator: ", ")
     }

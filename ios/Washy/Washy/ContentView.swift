@@ -5,13 +5,26 @@ struct ContentView: View {
     // (the struct itself is recreated on every redraw).
     @State private var model = ForecastViewModel()
 
-    // The user's setting, saved on the phone (UserDefaults) and remembered
-    // after the app is closed. Default: night hours allowed (24/7 car washes),
-    // the same default as the server.
-    @AppStorage("includeNight") private var includeNight = true
+    // The user's settings, saved on the phone (UserDefaults) and remembered
+    // after the app is closed. They are changed in SettingsView; @AppStorage
+    // redraws this view whenever one of them changes. The keys and defaults
+    // live in AppSettings.swift.
+    @AppStorage(SettingsKey.includeNight) private var includeNight = SettingsDefault.includeNight
+    @AppStorage(SettingsKey.washStartHour) private var washStartHour = SettingsDefault.washStartHour
+    @AppStorage(SettingsKey.washEndHour) private var washEndHour = SettingsDefault.washEndHour
+    @AppStorage(SettingsKey.washWeekdays) private var washWeekdays = SettingsDefault.washWeekdays
 
     // true while the city search sheet is open
     @State private var isPickingPlace = false
+    // true while the settings screen is pushed on top
+    @State private var isShowingSettings = false
+
+    // The three hour settings as one value: what we ask the server for
+    private var hours: WashHours {
+        WashHours(includeNight: includeNight, startHour: washStartHour, endHour: washEndHour)
+    }
+
+    private var weekdays: WashWeekdays { WashWeekdays(rawValue: washWeekdays) ?? .all }
 
     var body: some View {
         NavigationStack {
@@ -19,40 +32,46 @@ struct ContentView: View {
             Group {
                 switch model.state {
                 case .loading:
-                    LoadingView()
+                    LoadingView(isCovered: isShowingSettings)
                 case .failed(let message):
-                    ErrorView(message: message) {
+                    ErrorView(message: message, isCovered: isShowingSettings) {
                         // Button actions are not async, so we start a Task for the network call
-                        Task { await model.load(includeNight: includeNight) }
+                        Task { await model.load(hours: hours) }
                     }
                 case .loaded(let forecast):
                     ForecastView(forecast: forecast, place: model.place,
-                                 includeNight: includeNight, offlineNote: model.offlineNote,
+                                 hours: hours, weekdays: weekdays,
+                                 offlineNote: model.offlineNote,
+                                 isCovered: isShowingSettings,
                                  onChangePlace: { isPickingPlace = true })
-                        .refreshable { await model.load(includeNight: includeNight) }  // pull down to reload
+                        .refreshable { await model.load(hours: hours) }  // pull down to reload
                 }
             }
             .navigationTitle("Washy")
             // A small title in the bar: the big text at the top is the place name
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                // Gear button in the top-right corner that opens a small menu
-                Menu {
-                    // "$includeNight" = a binding: the toggle can read AND change the setting
-                    Toggle(isOn: $includeNight) {
-                        Text("Нощно миене")
-                        Text("Включва автомивките 24/7")
-                    }
-                } label: {
-                    Label("Настройки", systemImage: "gearshape")
+                // Gear button in the top-right corner: opens the settings screen
+                Button("Настройки", systemImage: "gearshape") {
+                    isShowingSettings = true
                 }
+            }
+            // The settings slide in from the right, like the hourly details
+            .navigationDestination(isPresented: $isShowingSettings) {
+                SettingsView(model: model)
             }
         }
         // Runs when the screen appears, and again every time "id" changes,
-        // so switching the setting reloads the forecast. A still-running
+        // so changing the washing hours reloads the forecast. A still-running
         // previous load is cancelled automatically.
-        // The old days were calculated with the other setting, so show the spinner.
-        .task(id: includeNight) { await model.load(includeNight: includeNight, showSpinner: true) }
+        // The old days were calculated with other hours, so show the spinner.
+        // (The weekdays don't need a reload: the best day is picked on the phone.)
+        .task(id: hours) { await model.load(hours: hours, showSpinner: true) }
+        // A wash was logged, undone or deleted: the "Колата ти е мръсна" reminder
+        // depends on the last wash, so plan the notifications again
+        .onChange(of: WashTracker.shared.log.washes.map(\.id)) {
+            Task { await model.rescheduleNotifications() }
+        }
         // The city search slides up from the bottom. Full height (the default),
         // so the keyboard and the suggestions have room.
         .sheet(isPresented: $isPickingPlace) {
@@ -66,8 +85,11 @@ struct ContentView: View {
 struct ForecastView: View {
     let forecast: ForecastResponse
     var place = ForecastViewModel.Place()
-    var includeNight = true
+    var hours = WashHours.allDay          // the washing hours the forecast was asked for
+    var weekdays = WashWeekdays.all       // the days the user washes on
     var offlineNote: String?   // set when this is the forecast saved on the phone
+    // true while another screen (the settings) is pushed on top by ContentView
+    var isCovered = false
     // The current time, for the night look. A parameter only so previews can
     // pretend it is 22:00; the app always uses the real time (.now).
     var now: Date = .now
@@ -91,13 +113,16 @@ struct ForecastView: View {
     // State(initialValue:) fills it once, when the screen is created.
     // (Python analogy: __init__ with default arguments.)
     init(forecast: ForecastResponse, place: ForecastViewModel.Place = .init(),
-         includeNight: Bool = true, offlineNote: String? = nil,
+         hours: WashHours = .allDay, weekdays: WashWeekdays = .all,
+         offlineNote: String? = nil, isCovered: Bool = false,
          now: Date = .now, selectedID: String? = nil,
          onChangePlace: (() -> Void)? = nil) {
         self.forecast = forecast
         self.place = place
-        self.includeNight = includeNight
+        self.hours = hours
+        self.weekdays = weekdays
         self.offlineNote = offlineNote
+        self.isCovered = isCovered
         self.now = now
         _selectedID = State(initialValue: selectedID)
         self.onChangePlace = onChangePlace
@@ -107,7 +132,8 @@ struct ForecastView: View {
     var days: [DayScore] { forecast.days }
 
     // Computed properties: recalculated on every redraw, like @property in Python
-    private var best: DayScore? { ForecastViewModel.bestDay(in: days) }
+    // Only on the weekdays the user washes on
+    private var best: DayScore? { ForecastViewModel.bestDay(in: days, allowed: weekdays) }
 
     // The tapped day; otherwise the best day; otherwise the first day.
     // Also covers a refresh that no longer has the tapped day.
@@ -134,7 +160,7 @@ struct ForecastView: View {
 
                 if best == nil {
                     // e.g. a freezing week: no day is worth washing
-                    NoGoodDayCard()
+                    NoGoodDayCard(isLimitedToSomeDays: weekdays.isLimited)
                 }
 
                 if let selected {
@@ -155,7 +181,8 @@ struct ForecastView: View {
                     CleanlinessCard(days: days)
 
                     WeekStrip(days: days, bestID: best?.id,
-                              selectedID: Binding(get: { selected.id }, set: { selectedID = $0 }))
+                              selectedID: Binding(get: { selected.id }, set: { selectedID = $0 }),
+                              allowedWeekdays: weekdays)
                         // The strip scrolls from edge to edge of the screen
                         .padding(.horizontal, -16)
 
@@ -185,10 +212,8 @@ struct ForecastView: View {
                 .accessibilityHint("Показва автомивките около \(place.name ?? "теб") на картата")
 
                 // Reminds the user which hours the suggestions come from
-                Label(includeNight
-                      ? "Включени са и нощните часове (автомивки 24/7)."
-                      : "Само дневни часове, от 8:00 до 18:00.",
-                      systemImage: includeNight ? "moon.stars" : "sun.max")
+                Label(hours.summary,
+                      systemImage: hours.includesNight ? "moon.stars" : "sun.max")
                     .font(.footnote)
                     .foregroundStyle(.white.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -227,7 +252,7 @@ struct ForecastView: View {
         // mode (white text, white status bar and title) even when the phone is
         // in light mode. Pushed screens (the details, later the map) get the
         // phone's own mode back: nil = "no preference, use the system setting".
-        .preferredColorScheme(detailID == nil && !isShowingMap && isOnTop ? .dark : nil)
+        .preferredColorScheme(detailID == nil && !isShowingMap && !isCovered && isOnTop ? .dark : nil)
         // onAppear/onDisappear also run when another screen is pushed on top
         // and when the user comes back
         .onAppear { isOnTop = true }
@@ -306,12 +331,16 @@ private struct NoticeCard: View {
 
 // Shown above the hero when no day of the week is worth washing
 private struct NoGoodDayCard: View {
+    var isLimitedToSomeDays = false   // the user washes only on some weekdays
+
     var body: some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Няма подходящ ден")
                     .font(.headline)
-                Text("Тази седмица времето не е подходящо за миене.")
+                Text(isLimitedToSomeDays
+                     ? "В дните, в които миеш, времето не е подходящо за миене."
+                     : "Тази седмица времето не е подходящо за миене.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -371,6 +400,9 @@ struct UpdatedText: View {
 
 // The spinner, on the same sky as the loaded screen
 struct LoadingView: View {
+    // true while the settings are pushed on top: give them the phone's own mode
+    var isCovered = false
+
     var body: some View {
         VStack(spacing: 16) {
             ProgressView()
@@ -390,12 +422,13 @@ struct LoadingView: View {
         .background { WeatherBackground(mood: WeatherMood(sky: .clear, isNight: WeatherMood.isDark(at: .now))) }
         // VoiceOver reads the whole block as one sentence
         .accessibilityElement(children: .combine)
-        .preferredColorScheme(.dark)   // white title and status bar on the sky
+        .preferredColorScheme(isCovered ? nil : .dark)   // white title and status bar on the sky
     }
 }
 
 struct ErrorView: View {
     let message: String
+    var isCovered = false   // see LoadingView
     let retry: () -> Void   // a function passed in from outside, like a callback
 
     var body: some View {
@@ -421,7 +454,7 @@ struct ErrorView: View {
         .symbolRenderingMode(.hierarchical)
         .onSky()
         .background { WeatherBackground(mood: WeatherMood(sky: .rain)) }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(isCovered ? nil : .dark)
     }
 }
 

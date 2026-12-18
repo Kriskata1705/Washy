@@ -121,6 +121,12 @@ struct WashLog: Codable, Equatable {
         washes.removeAll { $0.id == id }
     }
 
+    // Настройки → "Изтрий историята на миенията". The observed weather stays:
+    // it is not personal and the next wash can use it.
+    mutating func removeAllWashes() {
+        washes.removeAll()
+    }
+
     // Seconds since 1970 of the hour's start: unique for every hour
     private static func key(for start: Date) -> String {
         String(Int(start.timeIntervalSince1970))
@@ -184,6 +190,11 @@ final class WashTracker {
 
     func removeWash(id: WashEntry.ID) {
         log.removeWash(id: id)
+        save()
+    }
+
+    func removeAllWashes() {
+        log.removeAllWashes()
         save()
     }
 

@@ -4,9 +4,25 @@ import Foundation
 struct SavedForecast: Codable {
     let response: ForecastResponse
     let place: ForecastViewModel.Place
-    // Night washing changes the scores, so a forecast saved with the other
-    // setting must not be shown
+    // The washing hours change the scores, so a forecast saved with other
+    // hours must not be shown.
+    // includeNight is what older app versions saved; "hours" was added later and
+    // is nil (missing) in their files. Both are kept, see `savedHours`.
     let includeNight: Bool
+    var hours: WashHours?
+
+    init(response: ForecastResponse, place: ForecastViewModel.Place, hours: WashHours) {
+        self.response = response
+        self.place = place
+        self.includeNight = hours.includesNight
+        self.hours = hours
+    }
+
+    // The hours this forecast was made for. An old file without "hours" was made
+    // either for the whole day or for the server's old fixed 8:00-18:00.
+    var savedHours: WashHours {
+        hours ?? (includeNight ? .allDay : .oldDaytime)
+    }
 }
 
 // Keeps the last successful forecast in a JSON file on the phone (offline mode).
@@ -28,12 +44,12 @@ struct ForecastStore {
         try? data.write(to: fileURL, options: .atomic)
     }
 
-    // The saved forecast, if there is one for this night setting,
+    // The saved forecast, if there is one for these washing hours,
     // without the days that are already over. nil when there is nothing useful.
-    func load(includeNight: Bool, now: Date = .now) -> SavedForecast? {
+    func load(hours: WashHours, now: Date = .now) -> SavedForecast? {
         guard let data = try? Data(contentsOf: fileURL),
               let saved = try? JSONDecoder().decode(SavedForecast.self, from: data),
-              saved.includeNight == includeNight
+              saved.savedHours == hours
         else { return nil }
 
         // "2026-12-16" strings sort like dates, so plain >= keeps today and later.
@@ -45,7 +61,7 @@ struct ForecastStore {
         return SavedForecast(
             response: ForecastResponse(updatedAt: saved.response.updatedAt, days: upcoming),
             place: saved.place,
-            includeNight: saved.includeNight
+            hours: saved.savedHours
         )
     }
 }

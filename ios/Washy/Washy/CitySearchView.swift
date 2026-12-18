@@ -9,8 +9,10 @@ import SwiftUI
 struct CitySearchView: View {
     let model: ForecastViewModel  // @Observable: reading it here makes the view follow its changes
 
-    // The user's night-washing setting (same key as ContentView), needed to reload
-    @AppStorage("includeNight") private var includeNight = true
+    // The user's washing hours (same settings as ContentView), needed to reload
+    @AppStorage(SettingsKey.includeNight) private var includeNight = SettingsDefault.includeNight
+    @AppStorage(SettingsKey.washStartHour) private var washStartHour = SettingsDefault.washStartHour
+    @AppStorage(SettingsKey.washEndHour) private var washEndHour = SettingsDefault.washEndHour
     @Environment(\.dismiss) private var dismiss  // closes the sheet
 
     // @State = data owned by this view; SwiftUI keeps it while the sheet is open
@@ -188,8 +190,8 @@ struct CitySearchView: View {
     // Selects a place (nil = GPS), closes the sheet and reloads the forecast.
     // The reload runs in its own Task, so closing the sheet does not cancel it.
     private func choose(_ place: SavedPlace?) {
-        let night = includeNight
-        Task { await model.select(place, includeNight: night) }
+        let hours = WashHours(includeNight: includeNight, startHour: washStartHour, endHour: washEndHour)
+        Task { await model.select(place, hours: hours) }
         dismiss()
     }
 

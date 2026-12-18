@@ -24,6 +24,8 @@ struct CleanlinessCard: View {
     @State private var undoableWash: WashEntry?
     @State private var showHistory = false
     @State private var showAddWash = false
+    // Настройки → "Паркирам в гараж": the weather dirties the car more slowly
+    @AppStorage(SettingsKey.parksInGarage) private var parksInGarage = SettingsDefault.parksInGarage
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -71,9 +73,11 @@ struct CleanlinessCard: View {
             header
             if let wash = tracker.log.lastWash {
                 let weather = tracker.log.weather
-                let report = Cleanliness.report(washedAt: wash.date, now: now, weather: weather)
+                let report = Cleanliness.report(washedAt: wash.date, now: now, weather: weather,
+                                                inGarage: parksInGarage)
                 let prediction = Cleanliness.predict(percent: report.percent, now: now,
-                                                     forecast: WeatherHour.all(in: days))
+                                                     forecast: WeatherHour.all(in: days),
+                                                     inGarage: parksInGarage)
                 CleanlinessSummary(report: report, now: now)
                 ReasonLines(report: report, prediction: prediction, now: now)
                 washButton(lastWash: wash, now: now)

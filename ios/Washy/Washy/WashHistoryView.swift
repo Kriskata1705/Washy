@@ -12,6 +12,8 @@ struct WashHistoryView: View {
 
     @Environment(\.dismiss) private var dismiss   // closes the sheet
     @State private var showAddWash = false
+    // Same setting as the home card, so both show the same percentages
+    @AppStorage(SettingsKey.parksInGarage) private var parksInGarage = SettingsDefault.parksInGarage
 
     var body: some View {
         NavigationStack {
@@ -45,7 +47,8 @@ struct WashHistoryView: View {
     @ViewBuilder
     private func content(now: Date) -> some View {
         // Python: history = Cleanliness.history(...); newest = list(reversed(history))
-        let items = Cleanliness.history(of: tracker.log.washes, now: now, weather: tracker.log.weather)
+        let items = Cleanliness.history(of: tracker.log.washes, now: now, weather: tracker.log.weather,
+                                        inGarage: parksInGarage)
         if items.isEmpty {
             ContentUnavailableView {
                 Label("Още няма миения", systemImage: "drop")
@@ -62,7 +65,8 @@ struct WashHistoryView: View {
                 }
                 Section {
                     ForEach(items.reversed()) { item in
-                        WashHistoryRow(item: item, now: now, weather: tracker.log.weather)
+                        WashHistoryRow(item: item, now: now, weather: tracker.log.weather,
+                                       inGarage: parksInGarage)
                             // Swipe left to delete. A Button with role .destructive
                             // gets the red colour; VoiceOver offers it as an action too.
                             .swipeActions {
@@ -128,6 +132,7 @@ private struct WashHistoryRow: View {
     let item: Cleanliness.HistoryItem
     let now: Date
     let weather: [WeatherHour]
+    let inGarage: Bool   // "Паркирам в гараж": weather dirt counts less
 
     var body: some View {
         HStack(spacing: 14) {
@@ -175,7 +180,8 @@ private struct WashHistoryRow: View {
     private var detailText: String {
         let days = WashClock.days(item.cleanDays)
         if item.isOngoing {
-            let percent = Cleanliness.level(washedAt: item.wash.date, now: now, weather: weather)
+            let percent = Cleanliness.level(washedAt: item.wash.date, now: now, weather: weather,
+                                            inGarage: inGarage)
             let level = CleanLevel(percent: percent)
             if item.washedAgainWhileClean {   // for the latest wash: it is still clean
                 return "Сега: \(Int(percent.rounded()))%, \(level.title.lowercased())"

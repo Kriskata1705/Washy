@@ -40,6 +40,13 @@ struct DirtHit: Equatable {
 //
 // For forecast days (predictions) the rain and snow hits are multiplied by the
 // chance of rain (at least 30 %): a 50 % chance counts as half a rain.
+//
+// Garage (Настройки → "Паркирам в гараж"): every weather hit (rain, snow, dust,
+// wind) counts half (× 0.5). A car in a garage is out of the weather at night
+// and most of the day, but it still drives on wet, salty roads, so not zero.
+// The base decay stays: road grime does not care where you park.
+// The functions get it as a parameter (inGarage, default false) instead of
+// reading the setting themselves, so they stay pure and easy to test.
 enum Cleanliness {
     static let baseDecayPerDay = 3.0
     static let wetDayMinimumMm = 0.3
@@ -50,20 +57,22 @@ enum Cleanliness {
     static let muddyRainExtra = 10.0
     static let strongWind = 40.0, windPerHour = 1.0, windMax = 8.0
     static let minimumForecastChance = 0.3
+    static let garageWeatherFactor = 0.5
 
     // At or above this the car counts as "clean" (the word "Чиста")
     static let cleanThreshold = 70.0
 
     // The dirt hits of each day in `hours`, biggest first within a day.
-    static func hits(in hours: [WeatherHour], isForecast: Bool = false) -> [DirtHit] {
+    static func hits(in hours: [WeatherHour], isForecast: Bool = false, inGarage: Bool = false) -> [DirtHit] {
         // Python: itertools.groupby by day (Dictionary(grouping:) does the same)
         let byDay = Dictionary(grouping: hours) { WashClock.calendar.startOfDay(for: $0.start) }
         return byDay.keys.sorted().flatMap { day in
-            hits(onDay: day, hours: byDay[day]!, isForecast: isForecast)
+            hits(onDay: day, hours: byDay[day]!, isForecast: isForecast, inGarage: inGarage)
         }
     }
 
-    private static func hits(onDay day: Date, hours: [WeatherHour], isForecast: Bool) -> [DirtHit] {
+    private static func hits(onDay day: Date, hours: [WeatherHour], isForecast: Bool,
+                             inGarage: Bool) -> [DirtHit] {
         var result: [DirtHit] = []
         let wetHours = hours.filter { $0.precipitation > 0 }
         let millimetres = wetHours.reduce(0) { $0 + $1.precipitation }   // Python: sum(...)
@@ -97,6 +106,10 @@ enum Cleanliness {
         let wind = min(windMax, Double(windyHours.count) * windPerHour)
         if wind > 0 { result.append(DirtHit(day: day, cause: .wind, amount: wind)) }
 
+        // In a garage every weather hit is smaller (see the note at the top)
+        if inGarage {
+            result = result.map { DirtHit(day: $0.day, cause: $0.cause, amount: $0.amount * garageWeatherFactor) }
+        }
         return result.sorted { $0.amount > $1.amount }
     }
 
@@ -107,8 +120,8 @@ enum Cleanliness {
 
     // Cleanliness at `now` of a car washed at `washedAt`, given the observed weather.
     // Only the hours that started after the wash and ended by `now` count.
-    static func level(washedAt: Date, now: Date, weather: [WeatherHour]) -> Double {
-        let hits = hits(in: hoursBetween(washedAt, now, in: weather))
+    static func level(washedAt: Date, now: Date, weather: [WeatherHour], inGarage: Bool = false) -> Double {
+        let hits = hits(in: hoursBetween(washedAt, now, in: weather), inGarage: inGarage)
         let dirt = baseDecay(from: washedAt, to: now) + hits.reduce(0) { $0 + $1.amount }
         return min(100, max(0, 100 - dirt))
     }
@@ -125,10 +138,10 @@ enum Cleanliness {
         var level: CleanLevel { CleanLevel(percent: percent) }
     }
 
-    static func report(washedAt: Date, now: Date, weather: [WeatherHour]) -> Report {
-        let hits = hits(in: hoursBetween(washedAt, now, in: weather))
+    static func report(washedAt: Date, now: Date, weather: [WeatherHour], inGarage: Bool = false) -> Report {
+        let hits = hits(in: hoursBetween(washedAt, now, in: weather), inGarage: inGarage)
         return Report(washedAt: washedAt,
-                      percent: level(washedAt: washedAt, now: now, weather: weather),
+                      percent: level(washedAt: washedAt, now: now, weather: weather, inGarage: inGarage),
                       mainHit: hits.max { $0.amount < $1.amount })
     }
 
@@ -140,7 +153,8 @@ enum Cleanliness {
         case cleanUntil(lastCleanDay: Date, dirtyDay: Date, cause: DirtCause?)  // nil = slowly, just time
     }
 
-    static func predict(percent: Double, now: Date, forecast: [WeatherHour]) -> Prediction {
+    static func predict(percent: Double, now: Date, forecast: [WeatherHour],
+                        inGarage: Bool = false) -> Prediction {
         let future = forecast.filter { $0.end > now }
         guard !future.isEmpty else { return .noForecast }
         guard percent >= cleanThreshold else { return .alreadyDirty }
@@ -152,7 +166,7 @@ enum Cleanliness {
         for day in byDay.keys.sorted() {
             let dayEnd = calendar.date(byAdding: .day, value: 1, to: day) ?? day
             let decayed = running - baseDecay(from: clock, to: dayEnd)
-            let dayHits = hits(onDay: day, hours: byDay[day]!, isForecast: true)
+            let dayHits = hits(onDay: day, hours: byDay[day]!, isForecast: true, inGarage: inGarage)
             let after = decayed - dayHits.reduce(0) { $0 + $1.amount }
             if after < cleanThreshold {
                 // Did the weather push it over the line, or just time?
@@ -177,7 +191,8 @@ enum Cleanliness {
 
     // For each wash: how many days it stayed clean (until the next wash at most).
     // Checked once per 24 hours after the wash, which is precise enough for "4 дни".
-    static func history(of washes: [WashEntry], now: Date, weather: [WeatherHour]) -> [HistoryItem] {
+    static func history(of washes: [WashEntry], now: Date, weather: [WeatherHour],
+                        inGarage: Bool = false) -> [HistoryItem] {
         washes.enumerated().map { index, wash in
             let isLast = index == washes.count - 1
             let end = isLast ? now : washes[index + 1].date
@@ -186,7 +201,8 @@ enum Cleanliness {
             let firstDirtyDay = wholeDays > 0
                 ? (1...wholeDays).first { day in
                     let moment = wash.date.addingTimeInterval(Double(day) * 86_400)
-                    return level(washedAt: wash.date, now: moment, weather: weather) < cleanThreshold
+                    return level(washedAt: wash.date, now: moment, weather: weather,
+                                 inGarage: inGarage) < cleanThreshold
                 }
                 : nil
             return HistoryItem(wash: wash,

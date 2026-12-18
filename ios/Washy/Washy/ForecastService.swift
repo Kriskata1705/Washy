@@ -11,17 +11,26 @@ struct ForecastService {
     // "async" = this function waits for the network without freezing the app
     // (like "async def" in Python). "throws" = it can fail with an error,
     // which the caller handles with do/catch (like try/except).
-    func fetchForecast(latitude: Double, longitude: Double, includeNight: Bool = true) async throws -> ForecastResponse {
-        // Build /api/v1/forecast?lat=...&lon=...&include_night=...
+    // hours: the user's washing hours (see WashHours in AppSettings.swift).
+    func fetchForecast(latitude: Double, longitude: Double, hours: WashHours) async throws -> ForecastResponse {
+        // Build /api/v1/forecast?lat=...&lon=...&include_night=true
+        //    or /api/v1/forecast?lat=...&lon=...&include_night=false&start_hour=8&end_hour=18
         var components = URLComponents(
             url: baseURL.appending(path: "api/v1/forecast"),
             resolvingAgainstBaseURL: false
         )!
-        components.queryItems = [
+        var query = [
             URLQueryItem(name: "lat", value: String(latitude)),
             URLQueryItem(name: "lon", value: String(longitude)),
-            URLQueryItem(name: "include_night", value: includeNight ? "true" : "false"),
+            URLQueryItem(name: "include_night", value: hours.includesNight ? "true" : "false"),
         ]
+        // Our own hours: the server takes both or none. They win over include_night
+        // (which is still sent, so an older server falls back to 8:00-18:00).
+        if let start = hours.startHour, let end = hours.endHour {
+            query.append(URLQueryItem(name: "start_hour", value: String(start)))
+            query.append(URLQueryItem(name: "end_hour", value: String(end)))
+        }
+        components.queryItems = query
 
         var request = URLRequest(url: components.url!)
         request.timeoutInterval = 15  // don't spin forever if the server is down

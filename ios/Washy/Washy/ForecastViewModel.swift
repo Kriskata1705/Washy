@@ -95,12 +95,12 @@ final class ForecastViewModel {
         selectedPlace = placesStore.loadSelected()
     }
 
-    // includeNight: the user's setting (24/7 car washes, or daytime only).
+    // hours: the user's washing hours (24/7, or e.g. only 8:00-18:00).
     // showSpinner: true when the old days no longer match (e.g. the setting changed).
     // On pull-to-refresh it is false: the old days stay on screen, because replacing
     // the list with a spinner would remove the view that started the refresh,
     // and SwiftUI would cancel the request.
-    func load(includeNight: Bool, showSpinner: Bool = false) async {
+    func load(hours: WashHours, showSpinner: Bool = false) async {
         loadGeneration += 1
         let generation = loadGeneration
 
@@ -115,7 +115,7 @@ final class ForecastViewModel {
         // Nothing on screen yet (e.g. the app just started): show the forecast
         // saved on the phone right away, while the fresh one loads
         // (only if it is for the place we are about to load, not e.g. the old city)
-        if case .loading = state, let saved = store.load(includeNight: includeNight),
+        if case .loading = state, let saved = store.load(hours: hours),
            isForCurrentSelection(saved.place) {
             show(saved)
         }
@@ -126,7 +126,7 @@ final class ForecastViewModel {
             let forecast = try await service.fetchForecast(
                 latitude: newCoordinate.latitude,
                 longitude: newCoordinate.longitude,
-                includeNight: includeNight
+                hours: hours
             )
             // A newer load started while we waited: its result wins
             guard generation == loadGeneration else { return }
@@ -135,43 +135,45 @@ final class ForecastViewModel {
             state = .loaded(forecast)
             offlineNote = nil
             // Remember it for the next time there is no internet
-            store.save(SavedForecast(response: forecast, place: newPlace, includeNight: includeNight))
+            store.save(SavedForecast(response: forecast, place: newPlace, hours: hours))
+            // New forecast = new good days: plan the reminders again
+            await rescheduleNotifications()
         } catch is CancellationError {
             // The screen went away mid-request: nothing to show, keep the old state
         } catch let error as URLError where error.code == .cancelled {
             // Same, reported by URLSession instead of Swift's Task
         } catch {
             guard generation == loadGeneration else { return }
-            handleLoadError(error, includeNight: includeNight)
+            handleLoadError(error, hours: hours)
         }
     }
 
     // Picks the message for a failed load. Split out of load() so the
     // "is this load still the newest?" check above is written only once.
-    private func handleLoadError(_ error: Error, includeNight: Bool) {
+    private func handleLoadError(_ error: Error, hours: WashHours) {
         switch error {
         case ForecastError.badStatus(502):
             showSavedOrFail(
                 message: "Метеорологичната услуга не отговаря. Опитай пак след малко.",
                 offlineNote: "Метеорологичната услуга не отговаря — показваме последната запазена прогноза.",
-                includeNight: includeNight)
+                hours: hours)
         case is DecodingError:
             showSavedOrFail(
                 message: "Сървърът върна неочакван отговор.",
                 offlineNote: "Сървърът върна неочакван отговор — показваме последната запазена прогноза.",
-                includeNight: includeNight)
+                hours: hours)
         default:
             showSavedOrFail(
                 message: "Няма връзка със сървъра.",
                 offlineNote: "Няма връзка — показваме последната запазена прогноза.",
-                includeNight: includeNight)
+                hours: hours)
         }
     }
 
     // Loading failed: an older forecast is better than an error screen,
     // so show the saved one with a note. The error screen only when nothing is saved.
-    private func showSavedOrFail(message: String, offlineNote note: String, includeNight: Bool) {
-        if let saved = store.load(includeNight: includeNight) {
+    private func showSavedOrFail(message: String, offlineNote note: String, hours: WashHours) {
+        if let saved = store.load(hours: hours) {
             show(saved)
             offlineNote = note
         } else {
@@ -237,10 +239,10 @@ final class ForecastViewModel {
     // place: a city from the search or a favourite; nil = back to "Моето местоположение".
     // Saves the choice (so it survives an app restart) and loads its forecast,
     // with the spinner, because the old days belong to another place.
-    func select(_ place: SavedPlace?, includeNight: Bool) async {
+    func select(_ place: SavedPlace?, hours: WashHours) async {
         selectedPlace = place
         placesStore.saveSelected(place)
-        await load(includeNight: includeNight, showSpinner: true)
+        await load(hours: hours, showSpinner: true)
     }
 
     // Is this place (e.g. a search result) already among the favourites?
@@ -292,11 +294,22 @@ final class ForecastViewModel {
 
     // The main recommendation: the highest score among days we can trust.
     // Low-confidence days (end of the forecast) are shown in the list,
-    // but never picked as "the best day".
+    // but never picked as "the best day". Neither are the weekdays the user
+    // does not wash on (Настройки → Дни).
+    // "allowed" has a default that reads the setting, so bestDay(in: days) still
+    // works; previews and tests can pass their own days.
     // Python: max((d for d in days if ...), key=lambda d: d.score, default=None)
-    static func bestDay(in days: [DayScore]) -> DayScore? {
+    static func bestDay(in days: [DayScore], allowed weekdays: WashWeekdays = .current) -> DayScore? {
         days
-            .filter { $0.confidence != .low && $0.isWashable }
+            .filter { $0.confidence != .low && $0.isWashable && weekdays.allows($0) }
             .max { $0.score < $1.score }  // on ties keeps the earlier day
+    }
+
+    // Plans the local notifications ("Утре е чудесен ден", "Колата ти е мръсна")
+    // again from the forecast on screen. Called after a load, when a notification
+    // setting changes and when a wash is logged. Does nothing without a forecast.
+    func rescheduleNotifications() async {
+        guard case .loaded(let forecast) = state else { return }
+        await NotificationScheduler.reschedule(days: forecast.days, placeName: place.name)
     }
 }
