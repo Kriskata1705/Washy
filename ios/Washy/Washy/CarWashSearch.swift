@@ -15,6 +15,15 @@ struct CarWash: Identifiable {
     let isOpen24h: Bool                // the name says "24/7" / "денонощна"; see CarWashSearch.isOpen24h
     let mapItem: MKMapItem             // Apple's original object, needed to open Apple Maps
 
+    // This place in Google Maps (reviews and photos), see CarWashGoogleMaps.placeURL
+    var googleMapsURL: URL? {
+        // The full address ("бул. Витоша 1, 1000 София, България") finds the right place
+        // more reliably than the short one, which has no city
+        CarWashGoogleMaps.placeURL(name: name,
+                                   address: mapItem.address?.fullAddress ?? address,
+                                   coordinate: coordinate)
+    }
+
     // "850 м" or "1,2 км"
     var distanceText: String { Self.format(distance: distance) }
 
@@ -159,5 +168,74 @@ struct CarWashSearch {
     static func isOpen24h(name: String) -> Bool {
         let lower = name.lowercased()
         return ["24/7", "24 часа", "денонощ", "non stop", "nonstop", "non-stop"].contains { lower.contains($0) }
+    }
+}
+
+// Links that open Google Maps (the app if it is installed, otherwise the website).
+//
+// Why links and not Google's data inside our map:
+// Google Maps knows more car washes in Bulgaria and has reviews and photos, but its
+// Places API needs a paid account, and Google's terms for Europe (EEA) don't allow
+// showing that data on a non-Google map. So the map stays Apple's, and these buttons
+// simply hand the user over to Google Maps.
+//
+// The links use Google's documented "Maps URLs" format
+// (https://developers.google.com/maps/documentation/urls/get-started):
+//   https://www.google.com/maps/search/?api=1&query=<text>
+// "api=1" is required. iOS opens such https links in the Google Maps app when it is
+// installed (a "universal link"), so we need no Info.plist entry and no canOpenURL.
+// These are pure functions (text in, URL out), so they are easy to test, like a
+// plain Python function without side effects.
+enum CarWashGoogleMaps {
+    static let searchBase = "https://www.google.com/maps/search/"
+
+    // One car wash: "<name>, <address>" finds the place card with reviews and photos.
+    // Without an address we add "near <lat>,<lng>" so Google doesn't pick a same-named
+    // place in another town. (Google also has "query_place_id", but that needs a Google
+    // place id, which only the paid Places API can give us.)
+    static func placeURL(name: String, address: String?,
+                         coordinate: CLLocationCoordinate2D) -> URL? {
+        let query: String
+        if let address, !address.isEmpty {
+            query = "\(name), \(address)"
+        } else {
+            query = "\(name) near \(coordinateText(coordinate))"
+        }
+        return searchURL(query: query)
+    }
+
+    // A search for "автомивка" around a point (the centre of our map).
+    // The documented search link has no "centre" or "zoom" parameter (those exist only
+    // for map_action=map, which can't search). Google understands "<what> near <lat>,<lng>"
+    // in the query text and shows results around that point, so we use that.
+    // (The undocumented "/maps/search/автомивка/@42.69,23.32,14z" form also works on
+    // the website, but Google may change it at any time.)
+    static func nearbySearchURL(around coordinate: CLLocationCoordinate2D) -> URL? {
+        searchURL(query: "автомивка near \(coordinateText(coordinate))")
+    }
+
+    // "42.69770,23.32190": 5 decimals is about 1 m, plenty for a search.
+    // A dot as decimal separator on purpose (not the Bulgarian comma), because the
+    // comma already separates latitude from longitude.
+    static func coordinateText(_ c: CLLocationCoordinate2D) -> String {
+        String(format: "%.5f,%.5f", locale: Locale(identifier: "en_US_POSIX"),
+               c.latitude, c.longitude)
+    }
+
+    // The only characters left as they are (RFC 3986 "unreserved"); a plain ASCII list,
+    // because CharacterSet.alphanumerics would also let Cyrillic letters through unencoded
+    private static let unreserved = CharacterSet(
+        charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+    // Builds ".../search/?api=1&query=<percent-encoded text>".
+    // We encode every character except letters, digits and "-._~" ourselves:
+    // URLComponents.queryItems would leave "+" and "&" as they are, and Google would
+    // read a "+" in "Wash+Go" as a space. Cyrillic becomes UTF-8 bytes,
+    // e.g. "а" -> "%D0%B0" (like Python's urllib.parse.quote(text, safe="")).
+    static func searchURL(query: String) -> URL? {
+        guard let encoded = query.addingPercentEncoding(withAllowedCharacters: unreserved) else {
+            return nil
+        }
+        return URL(string: "\(searchBase)?api=1&query=\(encoded)")
     }
 }

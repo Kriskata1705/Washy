@@ -5,7 +5,8 @@ import SwiftUI
 // A map of the car washes around a point, with a list sorted by distance.
 // Tapping a car wash (on the map or in the list) shows a card with
 // "Навигирай" (driving directions in Apple Maps) and "Обади се".
-// Everything comes from Apple Maps: no backend involved.
+// Everything comes from Apple Maps: no backend involved. Links hand the user over
+// to Google Maps for more places, reviews and photos (see CarWashGoogleMaps).
 struct CarWashMapView: View {
     // Where to search first, and where distances are measured from
     // (normally the user's location; Sofia when we don't have it)
@@ -118,6 +119,18 @@ struct CarWashMapView: View {
         .mapItemDetailSheet(item: $placeCardItem)
         .navigationTitle("Автомивки наблизо")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                // A "more" menu (⋯) instead of a lone icon: an arrow icon on its own
+                // wouldn't tell people it opens Google Maps (Apple: "Don't make people
+                // guess" what a toolbar item does). Inside the menu the full text shows.
+                Menu("Още", systemImage: "ellipsis") {
+                    Button("Търси в Google Maps", systemImage: "arrow.up.forward.app",
+                           action: searchInGoogleMaps)
+                        .accessibilityHint("Отваря Google Maps с автомивките в тази зона")
+                }
+            }
+        }
         // Runs on appear and again whenever searchNumber changes.
         // A search still running is cancelled automatically.
         .task(id: searchNumber) {
@@ -169,6 +182,7 @@ struct CarWashMapView: View {
                     .foregroundStyle(.secondary)
                 Button("Опитай пак") { startSearch(around: searchedCenter) }
                     .buttonStyle(.bordered)
+                googleMapsSearchButton
             }
             .frame(maxWidth: .infinity)
             .padding()
@@ -179,6 +193,9 @@ struct CarWashMapView: View {
                 Text("Премести картата и натисни „Търси в тази зона“.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                // Google Maps often knows places that Apple Maps doesn't
+                googleMapsSearchButton
+                    .padding(.top, 6)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
@@ -217,6 +234,15 @@ struct CarWashMapView: View {
                 }
             }
         }
+    }
+
+    // Used in the empty and error states: a plain text button, so it stays
+    // quieter than the main action ("Опитай пак") next to it
+    private var googleMapsSearchButton: some View {
+        Button("Търси в Google Maps", systemImage: "arrow.up.forward.app",
+               action: searchInGoogleMaps)
+            .font(.subheadline)
+            .accessibilityHint("Отваря Google Maps с автомивките в тази зона")
     }
 
     // "1 автомивка до 10 км" / "38 автомивки до 10 км"
@@ -271,6 +297,14 @@ struct CarWashMapView: View {
     private func call(_ wash: CarWash) {
         guard let url = phoneURL(for: wash) else { return }
         openURL(url)   // iOS asks "Call +359 …?" before dialling
+    }
+
+    // Opens Google Maps (app or website) searching for car washes around the
+    // centre of what the map shows now
+    private func searchInGoogleMaps() {
+        let point = visibleCenter ?? searchedCenter
+        guard let url = CarWashGoogleMaps.nearbySearchURL(around: point) else { return }
+        openURL(url)
     }
 
     private func distance(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> CLLocationDistance {
@@ -375,11 +409,30 @@ private struct CarWashCard: View {
                 VStack { buttons }
             }
 
-            // Opening hours, photos and reviews, straight from Apple Maps
-            Button("Работно време и още", systemImage: "info.circle", action: onShowDetails)
-                .font(.subheadline)
+            // Two quieter text links under the main buttons. Side by side when
+            // they fit, otherwise one under the other (large text sizes).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) { links }
+                VStack(alignment: .leading, spacing: 10) { links }
+            }
+            .font(.subheadline)
         }
         .padding()
+    }
+
+    @ViewBuilder
+    private var links: some View {
+        // Opening hours, photos and reviews, straight from Apple Maps
+        Button("Работно време и още", systemImage: "info.circle", action: onShowDetails)
+        // The same place in Google Maps, which usually has more reviews and photos.
+        // A Link opens its URL through SwiftUI's openURL: the Google Maps app if
+        // it is installed, otherwise Safari.
+        if let url = wash.googleMapsURL {
+            Link(destination: url) {
+                Label("Виж в Google Maps", systemImage: "arrow.up.forward.app")
+            }
+            .accessibilityHint("Отваря мястото в Google Maps с отзиви и снимки")
+        }
     }
 
     @ViewBuilder
