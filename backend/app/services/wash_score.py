@@ -313,12 +313,16 @@ def hour_score(weather: HourlyWeather, score: int | None) -> HourScore:
 
 
 def score_day(
-    hours: list[HourlyWeather], day: date, now: datetime, include_night: bool = True
+    hours: list[HourlyWeather],
+    day: date,
+    now: datetime,
+    allowed_hours: range = WASH_HOURS,
 ) -> DayScore:
-    """Find the best hour to wash on the given day and return its score."""
-    # User setting: 24/7 car washes allowed, or daytime washing only
-    allowed_hours = WASH_HOURS if include_night else DAYTIME_HOURS
+    """Find the best hour to wash on the given day and return its score.
 
+    'allowed_hours' are the hours of the day the user can wash at
+    (end exclusive, like any Python range), e.g. range(8, 20) for 08:00-19:59.
+    """
     candidates = [
         i
         for i, h in enumerate(hours)
@@ -382,13 +386,15 @@ def score_day(
 
 
 def calculate_wash_scores(
-    raw: dict, now: datetime, include_night: bool = True
+    raw: dict, now: datetime, allowed_hours: range = WASH_HOURS
 ) -> list[DayScore]:
     """Main entry point: raw Open-Meteo forecast -> one DayScore per day.
 
     'now' is a parameter (instead of calling datetime.now() inside) so tests
     can pass any moment in time and always get the same result.
-    'include_night' comes from the user's settings (24/7 or daytime only).
+    'allowed_hours' comes from the user's settings: all day (24/7 car washes),
+    daytime only, or the user's own washing window. Only these hours can be
+    the best hour; the others get score None in the hourly chart.
     """
     # All hours stay in one list, including the past days Open-Meteo sends
     # (past_days in weather.py): score_hour looks back from an index, so wet
@@ -399,4 +405,4 @@ def calculate_wash_scores(
     # Past days are history only: never scored, never returned.
     # The response starts today, whatever the forecast starts with.
     days = sorted({h.time.date() for h in hours if h.time.date() >= now.date()})
-    return [score_day(hours, day, now, include_night) for day in days]
+    return [score_day(hours, day, now, allowed_hours) for day in days]

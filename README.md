@@ -33,7 +33,7 @@ for locations in **Bulgaria**, and the app's interface is in Bulgarian.
 
 ```mermaid
 flowchart LR
-    A["iOS app<br/>SwiftUI"] -- "GET /api/v1/forecast<br/>lat, lon, include_night" --> B["FastAPI<br/>Wash Score"]
+    A["iOS app<br/>SwiftUI"] -- "GET /api/v1/forecast<br/>lat, lon, include_night,<br/>start_hour, end_hour" --> B["FastAPI<br/>Wash Score"]
     B -- "fresh forecast?" --> C[("PostgreSQL<br/>forecast cache")]
     B -- "cache miss" --> D["Open-Meteo<br/>weather API"]
     E["APScheduler<br/>every 10 min"] -- "refresh active cells" --> D
@@ -140,7 +140,20 @@ curl "http://127.0.0.1:8000/api/v1/forecast?lat=42.70&lon=23.32"
 
 `hours` has every hour of the day (24 entries, abbreviated above) for the app's hourly chart.
 `score` is what washing at that hour would get, or `null` for hours that can't be chosen
-(already past, or night hours when `include_night=false`).
+(already past, or outside the allowed washing hours).
+
+Optional query parameters for the user's settings:
+
+| Parameter | Values | Meaning |
+|---|---|---|
+| `include_night` | `true` (default) / `false` | `true`: all 24 hours (24/7 car washes); `false`: daytime only, 08:00–17:59 |
+| `start_hour` | `0`–`23` | First hour the user can wash (inclusive) |
+| `end_hour` | `1`–`24` | End of the washing window (**exclusive**), must be greater than `start_hour` |
+
+`start_hour` and `end_hour` go together: `start_hour=8&end_hour=20` means 08:00–19:59.
+When given, they replace `include_night` (night hours inside the window still get the
+small night penalty). Giving only one of them, `end_hour <= start_hour` or values out
+of range returns **422**. Without them the API behaves exactly as with `include_night` alone.
 
 **3. Tests**
 

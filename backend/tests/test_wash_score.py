@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 
 from app.services.wash_score import (
     DAYTIME_HOURS,
+    WASH_HOURS,
     calculate_wash_scores,
     parse_hourly,
     score_hour,
@@ -123,7 +124,7 @@ def test_rain_tomorrow_gives_a_low_score():
     # falls inside the first 24 hours after washing (days_ahead == 1).
     # (With night hours allowed, washing at 00:00 would push it to day 2.)
     first_day = score_for(
-        calculate_wash_scores(raw, now=START, include_night=False), 0
+        calculate_wash_scores(raw, now=START, allowed_hours=DAYTIME_HOURS), 0
     )
 
     assert first_day.score < 40
@@ -183,7 +184,7 @@ def test_night_is_chosen_when_it_is_clearly_better():
         raw["hourly"]["precipitation_probability"][i] = 95
         raw["hourly"]["precipitation"][i] = 2.0
 
-    first_day = score_for(calculate_wash_scores(raw, now=START, include_night=True), 0)
+    first_day = score_for(calculate_wash_scores(raw, now=START, allowed_hours=WASH_HOURS), 0)
 
     # 18:00 is the first hour after the rain; it counts as night
     assert first_day.best_hour == 18
@@ -191,10 +192,30 @@ def test_night_is_chosen_when_it_is_clearly_better():
 
 
 def test_daytime_only_setting_never_suggests_night_hours():
-    results = calculate_wash_scores(make_raw(), now=START, include_night=False)
+    results = calculate_wash_scores(make_raw(), now=START, allowed_hours=DAYTIME_HOURS)
 
     for day_score in results:
         assert day_score.best_hour in DAYTIME_HOURS
+
+
+def test_custom_window_limits_the_best_hour_and_hourly_scores():
+    # The user can wash only between 10:00 and 14:00 (end exclusive)
+    results = calculate_wash_scores(make_raw(), now=START, allowed_hours=range(10, 14))
+
+    for day_score in results:
+        assert day_score.best_hour in range(10, 14)
+        scored_hours = [h.hour for h in day_score.hours if h.score is not None]
+        assert scored_hours == [10, 11, 12, 13]
+
+
+def test_night_hours_inside_a_custom_window_keep_the_night_penalty():
+    # A late window (20:00-23:59) lies fully in the night
+    first_day = score_for(
+        calculate_wash_scores(make_raw(), now=START, allowed_hours=range(20, 24)), 0
+    )
+
+    assert first_day.best_hour == 20
+    assert "night_wash" in reason_codes(first_day)
 
 
 def test_past_hours_are_not_suggested():
@@ -209,7 +230,7 @@ def test_too_late_today_when_all_hours_have_passed():
     # Daytime-only user, and it is already 20:00
     now = START + timedelta(hours=20)
     first_day = score_for(
-        calculate_wash_scores(make_raw(), now=now, include_night=False), 0
+        calculate_wash_scores(make_raw(), now=now, allowed_hours=DAYTIME_HOURS), 0
     )
 
     assert first_day.best_hour is None
@@ -225,7 +246,7 @@ def test_clean_days_counts_dry_days_until_rain():
     for day in range(3, 7):
         add_rain(raw, day=day)
 
-    first_day = score_for(calculate_wash_scores(raw, now=START, include_night=False), 0)
+    first_day = score_for(calculate_wash_scores(raw, now=START, allowed_hours=DAYTIME_HOURS), 0)
 
     # Washing at 08:00 on day 0: the 24-hour blocks after it are dry until
     # the block that reaches into day 3, so the car stays clean for 2 full days
@@ -392,7 +413,7 @@ def test_hourly_score_is_none_for_hours_that_are_not_candidates():
     # Daytime-only user at 10:30 on the first day:
     # hours before 11:00 are past, hours from 18:00 are night
     now = START + timedelta(hours=10, minutes=30)
-    first_day = score_for(calculate_wash_scores(make_raw(), now=now, include_night=False), 0)
+    first_day = score_for(calculate_wash_scores(make_raw(), now=now, allowed_hours=DAYTIME_HOURS), 0)
 
     scored_hours = [h.hour for h in first_day.hours if h.score is not None]
     assert scored_hours == list(range(11, 18))
@@ -421,7 +442,7 @@ def test_hourly_scores_match_score_hour():
 def test_too_late_today_still_has_hours_without_scores():
     now = START + timedelta(hours=20)
     first_day = score_for(
-        calculate_wash_scores(make_raw(), now=now, include_night=False), 0
+        calculate_wash_scores(make_raw(), now=now, allowed_hours=DAYTIME_HOURS), 0
     )
 
     assert len(first_day.hours) == 24

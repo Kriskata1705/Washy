@@ -7,7 +7,12 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.services.forecast_cache import get_forecast_cached
-from app.services.wash_score import DayScore, calculate_wash_scores
+from app.services.wash_score import (
+    DAYTIME_HOURS,
+    WASH_HOURS,
+    DayScore,
+    calculate_wash_scores,
+)
 from app.services.weather import WeatherServiceError
 
 # A router groups related endpoints. All URLs here start with the prefix.
@@ -26,6 +31,31 @@ class ForecastResponse:
     days: list[DayScore]
 
 
+def choose_allowed_hours(
+    include_night: bool, start_hour: int | None, end_hour: int | None
+) -> range:
+    """Turn the user's settings into the hours the best hour may be chosen from.
+
+    A washing window (start_hour..end_hour) wins over include_night, because it
+    is the more precise setting. Without a window we keep the old behaviour.
+    422 Unprocessable Entity is what FastAPI itself returns for invalid
+    parameters, so the app handles all bad-input cases the same way.
+    """
+    if start_hour is None and end_hour is None:
+        return WASH_HOURS if include_night else DAYTIME_HOURS
+    if start_hour is None or end_hour is None:
+        raise HTTPException(
+            status_code=422,
+            detail="start_hour and end_hour must be given together",
+        )
+    if end_hour <= start_hour:
+        raise HTTPException(
+            status_code=422,
+            detail="end_hour must be greater than start_hour (end_hour is exclusive)",
+        )
+    return range(start_hour, end_hour)
+
+
 @router.get("", response_model=ForecastResponse)
 def get_forecast(
     # Query(...) means the parameter is required.
@@ -35,10 +65,22 @@ def get_forecast(
     lon: float = Query(..., ge=22.3, le=28.7, description="Longitude (Bulgaria only)"),
     # Optional user setting; default True = consider 24/7 car washes
     include_night: bool = Query(True, description="Also consider night hours (24/7 car washes)"),
+    # Optional user setting "when can I wash", e.g. 8 and 20 for 08:00-19:59.
+    # Both or neither must be given; when given, they replace include_night.
+    start_hour: int | None = Query(
+        None, ge=0, le=23, description="First hour the user can wash (inclusive)"
+    ),
+    end_hour: int | None = Query(
+        None, ge=1, le=24, description="End of the washing window (exclusive)"
+    ),
     # Database session for the forecast cache (same Depends as in /health)
     db: Session = Depends(get_db),
 ):
     """Wash Score for each of the next 7 days, with the best hour and reasons."""
+    # Validate the window before any work: a bad request should not
+    # trigger a forecast download
+    allowed_hours = choose_allowed_hours(include_night, start_hour, end_hour)
+
     try:
         # Uses the cached forecast for this grid cell when it is fresh
         cached = get_forecast_cached(db, lat, lon)
@@ -52,5 +94,5 @@ def get_forecast(
     return ForecastResponse(
         # Always send UTC ("...Z"): the database may hand back another offset
         updated_at=cached.fetched_at.astimezone(UTC),
-        days=calculate_wash_scores(cached.data, now, include_night),
+        days=calculate_wash_scores(cached.data, now, allowed_hours),
     )

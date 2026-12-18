@@ -153,6 +153,70 @@ def test_hourly_scores_are_null_at_night_when_night_washing_is_off(client):
         assert (hour["score"] is not None) == is_daytime
 
 
+def test_washing_window_limits_best_hour_and_hourly_scores(client):
+    days = client.get(
+        "/api/v1/forecast", params={**SOFIA, "start_hour": 10, "end_hour": 14}
+    ).json()["days"]
+
+    # Tomorrow is a full future day, so every hour of the window is possible
+    tomorrow = days[1]
+    assert tomorrow["best_hour"] in range(10, 14)
+    for hour in tomorrow["hours"]:
+        in_window = 10 <= hour["hour"] < 14
+        assert (hour["score"] is not None) == in_window
+
+
+def test_washing_window_overrides_include_night(client):
+    days = client.get(
+        "/api/v1/forecast",
+        params={**SOFIA, "include_night": "false", "start_hour": 20, "end_hour": 24},
+    ).json()["days"]
+
+    assert days[1]["best_hour"] in range(20, 24)
+
+
+def test_no_washing_window_behaves_as_before(client):
+    without = client.get("/api/v1/forecast", params=SOFIA).json()
+    with_defaults = client.get(
+        "/api/v1/forecast", params={**SOFIA, "include_night": "true"}
+    ).json()
+
+    assert without == with_defaults
+    # The old default: all 24 hours of every full future day are candidates
+    assert all(
+        all(h["score"] is not None for h in day["hours"]) for day in without["days"][1:]
+    )
+
+
+@pytest.mark.parametrize(
+    "window",
+    [
+        {"start_hour": 14, "end_hour": 10},  # end before start
+        {"start_hour": 10, "end_hour": 10},  # empty window
+        {"start_hour": 10},                  # only one of the two
+        {"end_hour": 14},
+        {"start_hour": -1, "end_hour": 10},  # out of range
+        {"start_hour": 24, "end_hour": 24},
+        {"start_hour": 0, "end_hour": 25},
+        {"start_hour": 0, "end_hour": 0},
+    ],
+)
+def test_invalid_washing_window_returns_422(client, window):
+    response = client.get("/api/v1/forecast", params={**SOFIA, **window})
+
+    assert response.status_code == 422
+
+
+def test_invalid_washing_window_explains_the_problem(client):
+    only_start = client.get("/api/v1/forecast", params={**SOFIA, "start_hour": 10})
+    reversed_window = client.get(
+        "/api/v1/forecast", params={**SOFIA, "start_hour": 14, "end_hour": 10}
+    )
+
+    assert "together" in only_start.json()["detail"]
+    assert "greater than start_hour" in reversed_window.json()["detail"]
+
+
 def test_past_days_are_not_returned(client, monkeypatch):
     monkeypatch.setattr(
         forecast,
