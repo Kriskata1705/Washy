@@ -72,6 +72,10 @@ struct WashEntry: Codable, Identifiable, Equatable {
     // Optional (nil = not saved yet), so JSON saved by older versions still loads.
     var result: WashResult?
     var garageResult: WashResult?   // the same, for "Паркирам в гараж"
+    // What the wash cost, in euros (Bulgaria uses the euro since 2026), and where it
+    // was. Both optional: the quick "Измих колата" button saves neither.
+    var price: Double?
+    var placeName: String?
 
     func savedResult(inGarage: Bool) -> WashResult? {
         inGarage ? garageResult : result
@@ -154,12 +158,31 @@ struct WashLog: Codable, Equatable {
     }
 
     @discardableResult
-    mutating func addWash(at date: Date, note: String? = nil) -> WashEntry {
-        let entry = WashEntry(date: date, note: note)
+    mutating func addWash(at date: Date, note: String? = nil,
+                          price: Double? = nil, placeName: String? = nil) -> WashEntry {
+        let entry = WashEntry(date: date, note: note, price: price, placeName: placeName)
         washes.append(entry)
         washes.sort { $0.date < $1.date }   // a past wash may be added later
         if let index = washes.firstIndex(where: { $0.id == entry.id }) { forgetResult(at: index - 1) }
         return entry
+    }
+
+    // Changes the price, place and note of a wash. The date is not touched, so the
+    // saved cleanliness result stays (only the date matters for it).
+    // Empty text is stored as nil. Returns false if the wash does not exist.
+    @discardableResult
+    mutating func updateWash(id: WashEntry.ID, price: Double?, placeName: String?, note: String?) -> Bool {
+        guard let index = washes.firstIndex(where: { $0.id == id }) else { return false }
+        washes[index].price = price
+        washes[index].placeName = Self.cleaned(placeName)
+        washes[index].note = Self.cleaned(note)
+        return true
+    }
+
+    // Trims spaces; "" becomes nil
+    private static func cleaned(_ text: String?) -> String? {
+        let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     mutating func removeWash(id: WashEntry.ID) {
@@ -230,10 +253,15 @@ final class WashTracker {
     }
 
     @discardableResult
-    func addWash(at date: Date = .now, note: String? = nil) -> WashEntry {
-        let entry = log.addWash(at: date, note: note)
+    func addWash(at date: Date = .now, note: String? = nil,
+                 price: Double? = nil, placeName: String? = nil) -> WashEntry {
+        let entry = log.addWash(at: date, note: note, price: price, placeName: placeName)
         save()
         return entry
+    }
+
+    func updateWash(id: WashEntry.ID, price: Double?, placeName: String?, note: String?) {
+        if log.updateWash(id: id, price: price, placeName: placeName, note: note) { save() }
     }
 
     func removeWash(id: WashEntry.ID) {

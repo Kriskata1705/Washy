@@ -24,6 +24,7 @@ struct CleanlinessCard: View {
     @State private var undoableWash: WashEntry?
     @State private var showHistory = false
     @State private var showAddWash = false
+    @State private var priceWash: WashEntry?   // the new wash, while "Добави цена" is open
     // Настройки → "Паркирам в гараж": the weather dirties the car more slowly
     @AppStorage(SettingsKey.parksInGarage) private var parksInGarage = SettingsDefault.parksInGarage
     @Environment(\.colorScheme) private var colorScheme
@@ -54,6 +55,10 @@ struct CleanlinessCard: View {
         .sensoryFeedback(.success, trigger: tracker.log.washes.count) { old, new in new > old }
         .sheet(isPresented: $showHistory) {
             WashHistoryView(tracker: tracker)
+                .environment(\.colorScheme, appColorScheme ?? colorScheme)
+        }
+        .sheet(item: $priceWash) { wash in
+            WashAddSheet(tracker: tracker, editing: wash)
                 .environment(\.colorScheme, appColorScheme ?? colorScheme)
         }
         .sheet(isPresented: $showAddWash) {
@@ -147,12 +152,22 @@ struct CleanlinessCard: View {
                 Label("Записахме миенето", systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.green)
-                Spacer()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
+                Button("Добави цена") {
+                    priceWash = undoableWash
+                    self.undoableWash = nil   // the undo is no longer needed
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)   // three items share one row
+                .accessibilityHint("Отваря полетата за цена и място")
                 Button("Отмени") {
                     withAnimation { tracker.removeWash(id: undoableWash.id) }
                     self.undoableWash = nil
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.small)
                 .accessibilityHint("Изтрива току-що записаното миене")
             }
             .frame(minHeight: 44)

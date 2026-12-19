@@ -12,6 +12,7 @@ struct WashHistoryView: View {
 
     @Environment(\.dismiss) private var dismiss   // closes the sheet
     @State private var showAddWash = false
+    @State private var editingWash: WashEntry?   // the row that was tapped
     // Same setting as the home card, so both show the same percentages
     @AppStorage(SettingsKey.parksInGarage) private var parksInGarage = SettingsDefault.parksInGarage
 
@@ -30,6 +31,14 @@ struct WashHistoryView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }
+                // Pushes the statistics screen inside this sheet's NavigationStack
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink {
+                        WashStatsView(tracker: tracker)
+                    } label: {
+                        Label("Статистика", systemImage: "chart.bar")
+                    }
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
                         showAddWash = true
@@ -40,6 +49,10 @@ struct WashHistoryView: View {
             }
             .sheet(isPresented: $showAddWash) {
                 WashAddSheet(tracker: tracker)
+            }
+            // Tap a row: change its price, place and note
+            .sheet(item: $editingWash) { wash in
+                WashAddSheet(tracker: tracker, editing: wash)
             }
         }
     }
@@ -67,6 +80,10 @@ struct WashHistoryView: View {
                     ForEach(items.reversed()) { item in
                         WashHistoryRow(item: item, now: now, weather: tracker.log.weather,
                                        inGarage: parksInGarage)
+                            .contentShape(Rectangle())   // the whole row is tappable
+                            .onTapGesture { editingWash = item.wash }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityHint("Отваря редактиране на цената и мястото")
                             // Swipe left to delete. A Button with role .destructive
                             // gets the red colour; VoiceOver offers it as an action too.
                             .swipeActions {
@@ -147,6 +164,12 @@ private struct WashHistoryRow: View {
                 Text(detailText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                // "Автомивка Лозенец · 12,00 €", only what exists
+                if let extraText {
+                    Text(extraText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 8)
             // The number of clean days, big enough to scan the list quickly
@@ -163,7 +186,15 @@ private struct WashHistoryRow: View {
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(dateText). \(detailText)")
+        .accessibilityLabel(extraText.map { "\(dateText). \(detailText). \($0)" } ?? "\(dateText). \(detailText)")
+    }
+
+    // Place and price joined with a dot; nil when the wash has neither
+    private var extraText: String? {
+        var parts: [String] = []
+        if let place = item.wash.placeName { parts.append(place) }
+        if let price = item.wash.price { parts.append(WashPriceFormat.text(price)) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     // "четвъртък, 3 декември" (plus the year when it is not this year)
@@ -195,28 +226,53 @@ private struct WashHistoryRow: View {
     }
 }
 
-// MARK: - Adding a wash from an earlier day
+// MARK: - Adding or editing a wash
+
+// Euro amounts the Bulgarian way: "12,50 €"
+enum WashPriceFormat {
+    static func text(_ price: Double) -> String {
+        price.formatted(.currency(code: "EUR").locale(WashClock.locale))
+    }
+}
 
 // A small sheet with a calendar: "I washed it on Sunday, I just forgot to tap".
 // Also used by the card's empty state (CleanlinessCard.swift).
+// With `editing` set it edits that wash instead: no calendar (the date stays),
+// only price, place and note.
 struct WashAddSheet: View {
     var tracker: WashTracker = .shared
+    var editing: WashEntry? = nil
 
     @Environment(\.dismiss) private var dismiss
     // Starts at "now"; the picker below only allows the past
     @State private var date = Date.now
+    @State private var price: Double?
+    @State private var place = ""
+    @State private var note = ""
 
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Кога", selection: $date, in: ...Date.now,
-                           displayedComponents: [.date, .hourAndMinute])
-                    .datePickerStyle(.graphical)
-                    // Bulgarian month names, weeks starting on Monday
-                    .environment(\.locale, WashClock.locale)
-                    .environment(\.calendar, WashClock.calendar)
+                if editing == nil {
+                    DatePicker("Кога", selection: $date, in: ...Date.now,
+                               displayedComponents: [.date, .hourAndMinute])
+                        .datePickerStyle(.graphical)
+                        // Bulgarian month names, weeks starting on Monday
+                        .environment(\.locale, WashClock.locale)
+                        .environment(\.calendar, WashClock.calendar)
+                }
+                Section {
+                    // Optional: empty means "no price"
+                    TextField("Цена (€)", value: $price,
+                              format: .currency(code: "EUR").locale(WashClock.locale))
+                        .keyboardType(.decimalPad)
+                    TextField("Място", text: $place, prompt: Text("напр. Автомивка Лозенец"))
+                    if editing != nil {
+                        TextField("Бележка", text: $note)
+                    }
+                }
             }
-            .navigationTitle("Кога я изми?")
+            .navigationTitle(editing == nil ? "Кога я изми?" : "Миене")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -224,14 +280,33 @@ struct WashAddSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Запази") {
-                        // The card's "success" vibration fires on its own (it watches the washes)
-                        tracker.addWash(at: date)
+                        save()
                         dismiss()
                     }
                 }
             }
+            .onAppear {
+                // Fill the fields once, when editing an existing wash
+                if let editing {
+                    price = editing.price
+                    place = editing.placeName ?? ""
+                    note = editing.note ?? ""
+                }
+            }
         }
         .presentationDetents([.large])
+    }
+
+    private func save() {
+        let trimmedPlace = place.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let editing {
+            tracker.updateWash(id: editing.id, price: price,
+                               placeName: trimmedPlace, note: note)
+        } else {
+            // The card's "success" vibration fires on its own (it watches the washes)
+            tracker.addWash(at: date, price: price,
+                            placeName: trimmedPlace.isEmpty ? nil : trimmedPlace)
+        }
     }
 }
 
