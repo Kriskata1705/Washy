@@ -195,6 +195,12 @@ enum Cleanliness {
                         inGarage: Bool = false) -> [HistoryItem] {
         washes.enumerated().map { index, wash in
             let isLast = index == washes.count - 1
+            // A finished wash has its result saved: do not recompute it from
+            // weather that may have been deleted already (see WashLog.record)
+            if let saved = wash.savedResult(inGarage: inGarage) {
+                return HistoryItem(wash: wash, cleanDays: saved.cleanDays, isOngoing: isLast,
+                                   washedAgainWhileClean: saved.washedAgainWhileClean)
+            }
             let end = isLast ? now : washes[index + 1].date
             let wholeDays = Int(max(0, end.timeIntervalSince(wash.date)) / 86_400)
             // The first day whose end is below the line; nil = it never was

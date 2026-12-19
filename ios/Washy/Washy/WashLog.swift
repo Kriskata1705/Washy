@@ -66,6 +66,22 @@ struct WashEntry: Codable, Identifiable, Equatable {
     var id = UUID()
     let date: Date
     var note: String?
+    // The result of a finished wash, saved while the weather is still known.
+    // Without it the history would be recomputed from weather that is deleted
+    // after 60 days, and old washes would suddenly look "cleaner".
+    // Optional (nil = not saved yet), so JSON saved by older versions still loads.
+    var result: WashResult?
+    var garageResult: WashResult?   // the same, for "Паркирам в гараж"
+
+    func savedResult(inGarage: Bool) -> WashResult? {
+        inGarage ? garageResult : result
+    }
+}
+
+// How a wash ended: the numbers the history shows.
+struct WashResult: Codable, Equatable {
+    let cleanDays: Int
+    let washedAgainWhileClean: Bool
 }
 
 // Everything the feature saves on the phone.
@@ -102,6 +118,8 @@ struct WashLog: Codable, Equatable {
                 changed = true
             }
         }
+        // Save the result of finished washes BEFORE the old weather is deleted
+        if freezeResults(now: now) { changed = true }
         let cutoff = now.addingTimeInterval(-WashLog.keepWeatherFor)
         let countBefore = observedHours.count
         // Python: {k: v for k, v in d.items() if v.start >= cutoff}
@@ -109,16 +127,46 @@ struct WashLog: Codable, Equatable {
         return changed || observedHours.count != countBefore
     }
 
+    // Saves the result on every wash that is finished: washed again, or it
+    // already got dirty. Returns true when something was saved.
+    private mutating func freezeResults(now: Date) -> Bool {
+        var changed = false
+        for inGarage in [false, true] {
+            // history() uses the saved results, so only washes without one are computed
+            let items = Cleanliness.history(of: washes, now: now, weather: weather, inGarage: inGarage)
+            for (index, item) in items.enumerated() {
+                let finished = !item.isOngoing || !item.washedAgainWhileClean
+                guard finished, washes[index].savedResult(inGarage: inGarage) == nil else { continue }
+                let saved = WashResult(cleanDays: item.cleanDays,
+                                       washedAgainWhileClean: item.washedAgainWhileClean)
+                if inGarage { washes[index].garageResult = saved } else { washes[index].result = saved }
+                changed = true
+            }
+        }
+        return changed
+    }
+
+    // The wash before a changed one now ends at a different moment: forget its saved result
+    private mutating func forgetResult(at index: Int) {
+        guard washes.indices.contains(index) else { return }
+        washes[index].result = nil
+        washes[index].garageResult = nil
+    }
+
     @discardableResult
     mutating func addWash(at date: Date, note: String? = nil) -> WashEntry {
         let entry = WashEntry(date: date, note: note)
         washes.append(entry)
         washes.sort { $0.date < $1.date }   // a past wash may be added later
+        if let index = washes.firstIndex(where: { $0.id == entry.id }) { forgetResult(at: index - 1) }
         return entry
     }
 
     mutating func removeWash(id: WashEntry.ID) {
-        washes.removeAll { $0.id == id }
+        if let index = washes.firstIndex(where: { $0.id == id }) {
+            washes.remove(at: index)
+            forgetResult(at: index - 1)
+        }
     }
 
     // Настройки → "Изтрий историята на миенията". The observed weather stays:
