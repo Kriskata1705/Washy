@@ -12,10 +12,9 @@ Washy is an iOS app (SwiftUI) with a Python backend (FastAPI + PostgreSQL). It c
 for locations in **Bulgaria**. The app speaks **Bulgarian and English** (it follows the language
 of the iPhone).
 
-<!-- Screenshots: replace these placeholders with real images, e.g. docs/screenshots/main.png -->
-| Best day | 7-day forecast | Location fallback |
-|:---:|:---:|:---:|
-| _screenshot coming soon_ | _screenshot coming soon_ | _screenshot coming soon_ |
+| Home | Week and car | Hourly details | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.png" width="200" alt="Home screen: score 70, best day to wash"> | <img src="docs/screenshots/week-and-car.png" width="200" alt="Car cleanliness, the next 7 days and why this score"> | <img src="docs/screenshots/hourly-details.png" width="200" alt="Hourly charts for one day"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings: washing hours, days and car colour"> |
 
 ## Features
 
