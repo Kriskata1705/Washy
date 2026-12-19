@@ -118,7 +118,7 @@ private struct DayHeader: View {
                     }
                 }
             }
-            // VoiceOver reads the group as one sentence: "Оценка 82 от 100, Добър ден за миене"
+            // VoiceOver reads the group as one sentence: "Оценка 82 от 100, Отличен ден"
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(day.isWashable
                                 ? String(localized: "Оценка \(day.score) от 100, \(scoreWord(day))")
@@ -533,10 +533,8 @@ private func barEnd(_ hour: Int) -> Double { Double(hour) + 0.3 }
 // A word next to the score, so the meaning never depends on color alone
 // (same limits as scoreColor: 75+ green, 50–74 orange, below 50 red).
 func scoreWord(_ day: DayScore) -> String {
-    guard day.isWashable else { return String(localized: "Не е за миене") }
-    if day.score >= 75 { return String(localized: "Добър ден за миене") }
-    if day.score >= 50 { return String(localized: "Става за миене") }
-    return String(localized: "Лош ден за миене")
+    // One vocabulary for the whole app: the same word as on the home screen (ScoreRing.swift)
+    heroScoreWord(day)
 }
 
 private func confidenceTitle(_ confidence: Confidence) -> String {

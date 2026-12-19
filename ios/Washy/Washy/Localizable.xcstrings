@@ -851,16 +851,6 @@
         }
       }
     },
-    "Добър ден за миене": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Good day to wash"
-          }
-        }
-      }
-    },
     "Докосни или плъзни пръст по графиките, за да видиш всеки час. Часовете без стълб вече са минали или са извън избраните часове за миене.": {
       "localizations": {
         "en": {
@@ -1401,16 +1391,6 @@
         }
       }
     },
-    "Лош ден за миене": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bad day to wash"
-          }
-        }
-      }
-    },
     "Любими": {
       "localizations": {
         "en": {
@@ -1747,16 +1727,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tap “I washed it today” on the main screen after each wash and you will see here how long the car stayed clean."
-          }
-        }
-      }
-    },
-    "Не е за миене": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not for washing"
           }
         }
       }
@@ -2977,16 +2947,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The average will appear after the second wash"
-          }
-        }
-      }
-    },
-    "Става за миене": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Okay for washing"
           }
         }
       }

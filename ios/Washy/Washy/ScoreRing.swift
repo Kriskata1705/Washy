@@ -60,7 +60,7 @@ struct ScoreRing: View {
 
 // The score in one or two words for the home screen, so it is never told by
 // colour only. The limits match scoreColor(): 75+ green, 50–74 orange, below 50 red.
-// (DayDetailView has a longer version, scoreWord(), for its header.)
+// (DayDetailView's scoreWord() uses it too, so both screens say the same word.)
 func heroScoreWord(_ day: DayScore) -> String {
     guard day.isWashable else { return String(localized: "Не мий") }
     switch day.score {

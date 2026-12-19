@@ -95,9 +95,17 @@ private struct DayChip: View {
         VStack(spacing: 6) {
             Text(weekdayName(day))
                 .font(.subheadline.weight(.semibold))
-            Text(dayAndMonth(day))
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.75))
+            // The star marks the best day, next to the date (in a corner it covered the
+            // weekday name, e.g. "Tomorrow")
+            HStack(spacing: 3) {
+                Text(dayAndMonth(day))
+                if isBest {
+                    Image(systemName: "star.fill")
+                        .foregroundStyle(.yellow)
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.white.opacity(0.75))
 
             // Daytime symbols in the strip (a sun, not a moon), like a weather app's week
             Image(systemName: mood.sky.symbol)
@@ -126,15 +134,6 @@ private struct DayChip: View {
                     .overlay(shape.strokeBorder(.white, lineWidth: 2.5))
             } else {
                 Color.clear.homeCard(cornerRadius: 20)
-            }
-        }
-        // A star in the corner marks the best day
-        .overlay(alignment: .topTrailing) {
-            if isBest {
-                Image(systemName: "star.fill")
-                    .font(.caption2)
-                    .foregroundStyle(.yellow)
-                    .padding(7)
             }
         }
         .opacity(fade)
