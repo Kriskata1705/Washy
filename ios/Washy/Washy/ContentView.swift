@@ -13,6 +13,8 @@ struct ContentView: View {
     @AppStorage(SettingsKey.washStartHour) private var washStartHour = SettingsDefault.washStartHour
     @AppStorage(SettingsKey.washEndHour) private var washEndHour = SettingsDefault.washEndHour
     @AppStorage(SettingsKey.washWeekdays) private var washWeekdays = SettingsDefault.washWeekdays
+    // false until the 3 welcome pages (OnboardingView) are finished or skipped
+    @AppStorage(SettingsKey.hasSeenOnboarding) private var hasSeenOnboarding = SettingsDefault.hasSeenOnboarding
 
     // true while the city search sheet is open
     @State private var isPickingPlace = false
@@ -66,7 +68,21 @@ struct ContentView: View {
         // previous load is cancelled automatically.
         // The old days were calculated with other hours, so show the spinner.
         // (The weekdays don't need a reload: the best day is picked on the phone.)
-        .task(id: hours) { await model.load(hours: hours, showSpinner: true) }
+        .task(id: hours) {
+            // Not before the welcome pages are done: loading asks for the location,
+            // and that question must come on the "Локация" page, not on top of page 1
+            guard hasSeenOnboarding else { return }
+            await model.load(hours: hours, showSpinner: true)
+        }
+        // First launch: the welcome pages cover the whole screen. The binding is
+        // read-only on purpose: only OnboardingView's own buttons can close it.
+        .fullScreenCover(isPresented: Binding(get: { !hasSeenOnboarding }, set: { _ in })) {
+            OnboardingView {
+                hasSeenOnboarding = true
+                // The first load also plans the reminders the user may have just allowed
+                Task { await model.load(hours: hours, showSpinner: true) }
+            }
+        }
         // A wash was logged, undone or deleted: the "Колата ти е мръсна" reminder
         // depends on the last wash, so plan the notifications again
         .onChange(of: WashTracker.shared.log.washes.map(\.id)) {
@@ -156,6 +172,11 @@ struct ForecastView: View {
                 }
                 if let offlineNote {
                     NoticeCard(text: offlineNote, symbol: "wifi.slash", isWarning: true)
+                }
+
+                // Hail or a thunderstorm today/tomorrow: a safety warning, so it goes first
+                if let stormDay = StormWarningBanner.upcoming(in: days) {
+                    StormWarningBanner(day: stormDay)
                 }
 
                 if best == nil {

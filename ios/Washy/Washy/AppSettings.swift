@@ -21,6 +21,9 @@ enum SettingsKey {
     static let notifyGoodDayHour = "notifyGoodDayHour"  // Int 0...23, default 19 (the evening before)
     static let notifyMinScore = "notifyMinScore"        // Int, default 75
     static let notifyDirty = "notifyDirty"              // Bool, default false
+
+    // First launch
+    static let hasSeenOnboarding = "hasSeenOnboarding"  // Bool, default false (true after the intro)
 }
 
 // Default values in one place, used as `@AppStorage(SettingsKey.x) var x = SettingsDefault.x`
@@ -35,6 +38,7 @@ enum SettingsDefault {
     static let notifyGoodDayHour = 19
     static let notifyMinScore = 75
     static let notifyDirty = false
+    static let hasSeenOnboarding = false
 }
 
 // The weekdays the user can wash on, saved as a short text like "1234567".
