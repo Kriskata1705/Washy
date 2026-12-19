@@ -171,7 +171,9 @@ struct ForecastView: View {
                     Button {
                         detailID = selected.id
                     } label: {
-                        HomeHero(day: selected, isBest: selected.id == best?.id, mood: mood)
+                        // week + weekdays: for the "why not today?" sentence under the score
+                        HomeHero(day: selected, isBest: selected.id == best?.id, mood: mood,
+                                 week: days, allowedWeekdays: weekdays)
                     }
                     .buttonStyle(.plain)
                     .accessibilityHint("Отваря прогнозата по часове")

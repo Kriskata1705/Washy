@@ -7,10 +7,19 @@ struct HomeHero: View {
     let day: DayScore
     let isBest: Bool       // this is the recommended day of the week
     let mood: WeatherMood
+    // The whole week and the allowed weekdays, only used for the "why" text.
+    // Defaults keep old call sites compiling (no week = no advice text).
+    var week: [DayScore] = []
+    var allowedWeekdays: WashWeekdays = .all
 
     // The user's text size. At the biggest (accessibility) sizes the top row
     // stacks vertically, so the words get the full width.
     @Environment(\.dynamicTypeSize) private var typeSize
+
+    // The explanation text; nil when there is no week or nothing to say
+    private var advice: String? {
+        week.isEmpty ? nil : washAdvice(for: day, in: week, allowed: allowedWeekdays)
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -49,7 +58,7 @@ struct HomeHero: View {
                     Text(isBest ? "\(longDate(day)), в \(hour):00" : "Най-добре в \(hour):00")
                         .font(.headline)
                         .foregroundStyle(.white.opacity(0.85))
-                } else if let reason = day.reasons.first {
+                } else if advice == nil, let reason = day.reasons.first {
                     // Not washable: say the main reason ("Замръзване: -3 °C" ...)
                     Text(reason.text)
                         .font(.subheadline)
@@ -59,6 +68,17 @@ struct HomeHero: View {
             .multilineTextAlignment(.center)
             // Allows the text to wrap onto more lines at large text sizes
             .fixedSize(horizontal: false, vertical: true)
+
+            // "Защо не днес?": the score in plain words. One Text = one VoiceOver label.
+            if let advice {
+                Text(advice)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.9))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityLabel(advice)
+            }
 
             if let clean = cleanDaysText(day) {
                 HStack(spacing: 14) {
@@ -188,5 +208,29 @@ private struct BadgeLabelStyle: LabelStyle {
     HomeHero(day: DayScore.examples[6], isBest: false, mood: WeatherMood(sky: .rain))
         .padding()
         .background { WeatherBackground(mood: WeatherMood(sky: .rain)) }
+        .environment(\.colorScheme, .dark)
+}
+
+#Preview("Защо: лош ден") {
+    HomeHero(day: DayScore.examples[0], isBest: false, mood: WeatherMood(sky: .rain), week: DayScore.examples)
+        .padding()
+        .background { WeatherBackground(mood: WeatherMood(sky: .rain)) }
+        .environment(\.colorScheme, .dark)
+}
+
+#Preview("Защо: добър ден") {
+    HomeHero(day: DayScore.examples[2], isBest: true, mood: WeatherMood(sky: .clear), week: DayScore.examples)
+        .padding()
+        .background { WeatherBackground(mood: WeatherMood(sky: .clear)) }
+        .environment(\.colorScheme, .dark)
+}
+
+#Preview("Защо: късно за днес") {
+    let late = DayScore(date: "2026-12-03", score: 0, bestHour: nil, cleanDays: nil, cleanDaysIsMinimum: false,
+                        confidence: .high, reasons: [Reason(code: "too_late_today", value: nil, daysAhead: nil)])
+    HomeHero(day: late, isBest: false, mood: WeatherMood(sky: .cloudy),
+             week: [late] + DayScore.examples.dropFirst())
+        .padding()
+        .background { WeatherBackground(mood: WeatherMood(sky: .cloudy)) }
         .environment(\.colorScheme, .dark)
 }
