@@ -67,6 +67,9 @@ def fetch_forecast(latitude: float, longitude: float) -> dict:
         # Turn HTTP error codes (4xx/5xx) into exceptions
         response.raise_for_status()
     except httpx.HTTPError as exc:
+        # Log the real reason (e.g. "429 Too Many Requests" or a timeout): the API only
+        # answers 502, so without this line the hosting logs would not say what failed
+        logger.warning("Open-Meteo forecast request failed: %r", exc)
         # Wrap the low-level error in our own exception, so the rest of the app
         # does not need to know we use httpx
         raise WeatherServiceError("Could not fetch forecast from Open-Meteo") from exc
