@@ -8,10 +8,12 @@ import Foundation
 // The text for `day`, or nil when there is nothing to say.
 // - week: the whole forecast (used to find a better upcoming day)
 // - allowed: the weekdays the user washes on (from the settings)
-func washAdvice(for day: DayScore, in week: [DayScore], allowed: WashWeekdays = .all) -> String? {
+func washAdvice(for day: DayScore, in week: [DayScore], allowed: WashWeekdays = .all,
+                now: Date = .now) -> String? {
     let codes = Set(day.reasons.map(\.code))
-    // "Today" is the first day of the forecast; all the words ("утре") count from it.
-    let today = week.first?.date ?? day.date
+    // "Today" is the real date, not the first forecast day: an old forecast saved
+    // on the phone (shown offline) may start yesterday. The words ("утре") count from it.
+    let today = DayScore.dateParser.string(from: now)
     let betterDay = WashAdviceHelper.bestLater(than: day, in: week, allowed: allowed)
 
     // 1) Too late for today: suggest the best day that is left.

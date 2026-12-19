@@ -62,14 +62,15 @@ struct WashStats {
     }
 
     // Average clean days over the finished washes (nil when there is none yet)
-    var averageCleanDays: Double? {
-        let finished = history.filter { !$0.isOngoing }
-        guard !finished.isEmpty else { return nil }
-        return Double(finished.map(\.cleanDays).reduce(0, +)) / Double(finished.count)
-    }
+    // Same rule as the history screen, so both show the same number
+    var averageCleanDays: Double? { Cleanliness.averageCleanDays(history) }
 
     // Days the car has been clean since the last wash ("чиста от N дни")
-    var currentStreak: Int? { history.last(where: \.isOngoing)?.cleanDays }
+    // nil once the car got dirty: cleanDays then means "stayed clean N days", not "clean now"
+    var currentStreak: Int? {
+        guard let current = history.last(where: \.isOngoing), current.washedAgainWhileClean else { return nil }
+        return current.cleanDays
+    }
 
     // The best clean stretch of any wash
     var longestCleanStretch: Int? { history.map(\.cleanDays).max() }

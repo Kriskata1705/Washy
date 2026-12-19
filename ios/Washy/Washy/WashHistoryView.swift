@@ -247,7 +247,10 @@ struct WashAddSheet: View {
     @Environment(\.dismiss) private var dismiss
     // Starts at "now"; the picker below only allows the past
     @State private var date = Date.now
-    @State private var price: Double?
+    // The price as typed. A plain String (not Double?): a number field only saves
+    // its value when editing ends, and the decimal pad has no Return key, so
+    // tapping "Запази" right after typing would lose the price.
+    @State private var priceText = ""
     @State private var place = ""
     @State private var note = ""
 
@@ -264,8 +267,7 @@ struct WashAddSheet: View {
                 }
                 Section {
                     // Optional: empty means "no price"
-                    TextField("Цена (€)", value: $price,
-                              format: .currency(code: "EUR").locale(WashClock.locale))
+                    TextField("Цена (€)", text: $priceText)
                         .keyboardType(.decimalPad)
                     TextField("Място", text: $place, prompt: Text("напр. Автомивка Лозенец"))
                     if editing != nil {
@@ -289,7 +291,7 @@ struct WashAddSheet: View {
             .onAppear {
                 // Fill the fields once, when editing an existing wash
                 if let editing {
-                    price = editing.price
+                    priceText = editing.price.map { WashPriceInput.text($0) } ?? ""
                     place = editing.placeName ?? ""
                     note = editing.note ?? ""
                 }
@@ -301,11 +303,11 @@ struct WashAddSheet: View {
     private func save() {
         let trimmedPlace = place.trimmingCharacters(in: .whitespacesAndNewlines)
         if let editing {
-            tracker.updateWash(id: editing.id, price: price,
+            tracker.updateWash(id: editing.id, price: WashPriceInput.parse(priceText),
                                placeName: trimmedPlace, note: note)
         } else {
             // The card's "success" vibration fires on its own (it watches the washes)
-            tracker.addWash(at: date, price: price,
+            tracker.addWash(at: date, price: WashPriceInput.parse(priceText),
                             placeName: trimmedPlace.isEmpty ? nil : trimmedPlace)
         }
     }
@@ -329,4 +331,24 @@ struct WashAddSheet: View {
 
 #Preview("Добави миене") {
     WashAddSheet(tracker: WashTracker(previewLog: WashLog()))
+}
+
+// Turning the typed price text into a number and back.
+enum WashPriceInput {
+    // "12", "12,50", "12.5", " 8 € " -> a number; empty or nonsense -> nil.
+    // Both "," and "." work: the decimal pad shows the phone region's separator,
+    // which may differ from the app language.
+    static func parse(_ text: String) -> Double? {
+        let cleaned = text
+            .replacingOccurrences(of: "€", with: "")
+            .replacingOccurrences(of: " ", with: "")
+            .replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(cleaned), value >= 0 else { return nil }
+        return value
+    }
+
+    // 12.5 -> "12.5" (or "12,5" in Bulgarian), for filling the field when editing
+    static func text(_ price: Double) -> String {
+        price.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(WashClock.locale))
+    }
 }
