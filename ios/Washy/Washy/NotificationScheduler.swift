@@ -34,6 +34,7 @@ enum NotificationScheduler {
     static let idPrefix = "washy."
     static let goodDayPrefix = "washy.goodDay."   // + the date, e.g. "washy.goodDay.2026-12-20"
     static let dirtyID = "washy.dirty"
+    static let hailPrefix = "washy.hail."         // + the date of the hail day
 
     // At most this many "good day" reminders at once, so we never spam
     static let maxGoodDays = 3
@@ -83,11 +84,36 @@ enum NotificationScheduler {
         if settings.notifyGoodDay {
             result += planGoodDays(days: days, placeName: placeName, settings: settings, now: now)
         }
+        // Hail warning: no setting of its own, it comes with either reminder type
+        if settings.notifyGoodDay || settings.notifyDirty {
+            result += planHail(days: days, settings: settings, now: now)
+        }
         if settings.notifyDirty, let dirty,
            let reminder = planDirty(dirty, days: days, settings: settings, now: now) {
             result.append(reminder)
         }
         return result
+    }
+
+    // "Утре се очаква градушка": the evening before a day with a hail warning,
+    // at the same hour as the good-day reminder. Only for tomorrow, because the
+    // warning is only reliable a day ahead.
+    static func planHail(days: [DayScore], settings: Settings, now: Date) -> [PlannedNotification] {
+        let calendar = WashClock.calendar
+        return days.compactMap { day -> PlannedNotification? in
+            guard let warning = day.stormWarning, warning.isHail,
+                  let midnight = day.day,
+                  WashClock.daysAgo(midnight, now: now) == -1,   // exactly tomorrow
+                  let dayBefore = calendar.date(byAdding: .day, value: -1, to: midnight),
+                  let fireDate = calendar.date(bySettingHour: settings.goodDayHour, minute: 0,
+                                               second: 0, of: dayBefore),
+                  fireDate > now
+            else { return nil }
+            return PlannedNotification(
+                id: hailPrefix + day.date, date: fireDate,
+                title: "Утре се очаква градушка",
+                body: "Около " + String(format: "%02d:00", warning.hour) + " — ако можеш, прибери колата на закрито.")
+        }
     }
 
     // "Утре е чудесен ден за миене": one reminder the evening before each good day.

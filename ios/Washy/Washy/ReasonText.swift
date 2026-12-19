@@ -20,6 +20,8 @@ extension Reason {
             return "Очаква се сняг \(whenText) – пътищата пак ще бъдат осолени"
         case "dust":
             return "Прах от Сахара \(whenText) (\(number(value, digits: 0)) µg/m³)"
+        case "pollen":
+            return "Много прашец \(whenText) – лепне по колата"
         case "strong_wind":
             return "Силен вятър – \(number(value, digits: 0)) км/ч"
         case "windy":
@@ -47,6 +49,7 @@ extension Reason {
         case "salty_roads": "road.lanes"
         case "snow_ahead": "cloud.snow"
         case "dust": "sun.dust"
+        case "pollen": "leaf"
         case "strong_wind", "windy": "wind"
         case "dry_ahead": "sun.max"
         case "night_wash": "moon"

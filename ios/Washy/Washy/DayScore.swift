@@ -18,6 +18,9 @@ struct DayScore: Codable, Identifiable {
     // a decoding error. "var" (not "let") so the examples below may leave it out:
     // an optional "var" gets "= nil" as its default, like "hours: list | None = None".
     var hours: [HourScore]?
+    // A hail or thunderstorm warning for this day, or nil (no storm, or an
+    // older server / saved forecast that doesn't know the field).
+    var stormWarning: StormWarning?
 
     // The hours, or an empty list when there are none: the views use this,
     // so they never have to deal with nil. Python: day.hours or []
@@ -62,9 +65,22 @@ struct HourScore: Codable, Identifiable {
     let precipitation: Double           // mm
     let windSpeed: Double               // km/h
     let dust: Double                    // µg/m³
+    // Pollen grains per m³. Optional: older servers and saved forecasts don't
+    // send it (nil), and the server sends 0 when unknown. "var" so the
+    // examples may leave it out (default nil).
+    var pollen: Double?
 
     // The hour is unique within one day, so it works as the id for charts and lists
     var id: Int { hour }
+}
+
+// A storm expected on a day: "hail" or "thunderstorm", around `hour` (0...23, Sofia time).
+// The kind stays a plain String, so a new kind from the server never breaks decoding.
+struct StormWarning: Codable, Hashable {
+    let kind: String
+    let hour: Int
+
+    var isHail: Bool { kind == "hail" }
 }
 
 // Why a score is what it is. The server sends only a code; the app shows
@@ -85,7 +101,8 @@ extension DayScore {
                  hours: exampleHours(score: 46, bestHour: 10, coldest: 2, warmest: 9, rainChance: 20, firstCandidate: 10)),
         DayScore(date: "2026-12-04", score: 38, bestHour: 12, cleanDays: 0, cleanDaysIsMinimum: false, confidence: .high,
                  reasons: [Reason(code: "wet_roads", value: 1.4, daysAhead: nil)],
-                 hours: exampleHours(score: 38, bestHour: 12, coldest: 4, warmest: 8, rainChance: 70)),
+                 hours: exampleHours(score: 38, bestHour: 12, coldest: 4, warmest: 8, rainChance: 70),
+                 stormWarning: StormWarning(kind: "hail", hour: 15)),
         DayScore(date: "2026-12-05", score: 82, bestHour: 8, cleanDays: 3, cleanDaysIsMinimum: false, confidence: .high,
                  reasons: [Reason(code: "dry_ahead", value: nil, daysAhead: nil)],
                  hours: exampleHours(score: 82, bestHour: 8, coldest: -1, warmest: 7, rainChance: 5)),

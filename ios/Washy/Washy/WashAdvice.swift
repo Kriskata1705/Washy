@@ -144,6 +144,9 @@ enum WashAdviceHelper {
         if let dust = reason("dust") {
             result.append("Очаква се прах от Сахара \(when(dust.daysAhead))")
         }
+        if let pollen = reason("pollen") {
+            result.append("Очаква се много прашец \(when(pollen.daysAhead)) – лепне по колата")
+        }
         if let wind = reason("strong_wind") {
             result.append("Вятърът е силен (\(whole(wind.value)) км/ч)")
         } else if let wind = reason("windy") {

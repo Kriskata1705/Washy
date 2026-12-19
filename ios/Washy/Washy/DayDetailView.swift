@@ -50,6 +50,14 @@ struct DayDetailView: View {
                 }
             }
 
+            // Hail or thunderstorm expected on this day
+            if let warning = day.stormWarning {
+                Section {
+                    Label(stormText(warning), systemImage: warning.isHail ? "cloud.hail.fill" : "cloud.bolt.rain.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
+
             Section("Защо такава оценка") {
                 // "id: \.self" works because Reason is Hashable (see DayScore.swift)
                 ForEach(day.reasons, id: \.self) { reason in
@@ -156,7 +164,8 @@ private struct HourSummary: View {
             }
             // " · " joins the values into one line that wraps at large text sizes.
             // Python: " · ".join([...])
-            Text([scoreText, rainText, temperatureText, windText].joined(separator: " · "))
+            Text([scoreText, rainText, temperatureText, windText, pollenText]
+                .compactMap { $0 }.joined(separator: " · "))
                 .font(.subheadline)
                 .monospacedDigit()  // digits of equal width: the text doesn't jump while dragging
         }
@@ -169,6 +178,11 @@ private struct HourSummary: View {
     private var rainText: String { "Валеж \(Int(hour.precipitationProbability))%" }
     private var temperatureText: String { "\(oneDecimal(hour.temperature)) °C" }
     private var windText: String { "Вятър \(Int(hour.windSpeed)) км/ч" }
+    // Only when there is pollen at all (nil or 0 = unknown or none: say nothing)
+    private var pollenText: String? {
+        guard let pollen = hour.pollen, pollen > 0 else { return nil }
+        return "Прашец \(Int(pollen))/м³"
+    }
 }
 
 // MARK: - Charts
@@ -550,6 +564,11 @@ private func confidenceExplanation(_ confidence: Confidence) -> String? {
     case .low:
         "Това е краят на 7-дневната прогноза: още не знаем какво ще е времето в дните след миенето. Оценката може да се промени, затова не предлагаме този ден като най-добър."
     }
+}
+
+// "Градушка около 15:00" / "Гръмотевична буря около 18:00"
+private func stormText(_ warning: StormWarning) -> String {
+    (warning.isHail ? "Градушка" : "Гръмотевична буря") + " около " + String(format: "%02d:00", warning.hour)
 }
 
 // 7.25 -> "7,3" (Bulgarian decimal comma)
