@@ -9,7 +9,8 @@ Every day gets a **Wash Score from 0 to 100**, with a best hour and plain-langua
 ("Dry weather in the coming days", "70% chance of rain on the 2nd day after washing").
 
 Washy is an iOS app (SwiftUI) with a Python backend (FastAPI + PostgreSQL). It currently works
-for locations in **Bulgaria**, and the app's interface is in Bulgarian.
+for locations in **Bulgaria**. The app speaks **Bulgarian and English** (it follows the language
+of the iPhone).
 
 <!-- Screenshots: replace these placeholders with real images, e.g. docs/screenshots/main.png -->
 | Best day | 7-day forecast | Location fallback |
@@ -18,16 +19,39 @@ for locations in **Bulgaria**, and the app's interface is in Bulgarian.
 
 ## Features
 
+**Forecast and advice**
 - **Wash Score 0–100** for each of the next 7 days, with the best hour to wash
-- **Reasons** behind every score: rain risk, expected rain, wet roads, wind, frost, night washing
+- **"Why not today?"** in plain words under the score ("70% chance of rain on the 2nd day. Wait until
+  Saturday, it's 82 then"), based on the real current date
+- **Reasons** behind every score: rain risk, expected rain, wet and salty roads, Saharan dust, pollen,
+  wind, frost, night washing
 - **Clean days**: how many full dry days follow the suggested wash ("stays clean at least 5 days")
 - **Confidence** (high / medium / low): days near the end of the forecast are marked as less certain
   and are never picked as the main recommendation
 - **Frost protection**: washing is blocked at 0 °C or below (water freezes on locks and seals)
-- **Your location** via GPS, with a Sofia fallback when permission is denied or you are outside Bulgaria
-- **Night washing setting** for 24/7 car washes, remembered on the phone
-- **Day details**: tap a day to see all its reasons and an hourly chart of the score, rain chance and temperature
-- **Pull to refresh**, loading and error states, dark mode, no account needed
+- **Hail and thunderstorm warning** on the home screen, plus a reminder the evening before hail
+- **Day details**: tap a day to see all its reasons and hourly charts (score, rain chance, temperature)
+- **A "living" home screen**: the background follows the weather and the time of day
+
+**Your car**
+- **"I washed my car"** in one tap (with undo), or add a past wash; optional **price (€) and place**
+- **Cleanliness meter**: how clean the car is now, from the days since the last wash and the weather
+  since then (rain and dust at half weight if you park in a garage)
+- **History and statistics**: washes per month, clean streak, average days clean, money spent
+  this month / year, favourite car wash
+- **Car colour** shown on the home screen car
+
+**Places**
+- **Your location** via GPS, or **search for any city** in Bulgaria and save favourite places
+- **Car wash map**: nearby car washes from Apple Maps, with a link to open each one in Google Maps
+
+**Settings and notifications**
+- **When I wash**: washing hours, weekdays, night washing for 24/7 car washes
+- **Notifications** (local, on the phone): "tomorrow is a great day to wash" at the hour you choose,
+  "your car is dirty", and a hail warning; you set the minimum score
+- First-launch **welcome pages** that ask for location and notification permission at the right moment
+- **Offline mode**: without internet the last saved forecast is shown, with a note
+- Dark mode, VoiceOver labels, Dynamic Type, no account needed
 
 ## Architecture
 
@@ -47,8 +71,10 @@ flowchart LR
   requested in the last 24 hours, so users almost never wait for the weather service.
 - **Graceful fallback.** If Open-Meteo is down, the API serves the last cached forecast
   instead of an error.
-- **The phone only translates.** The API returns reason *codes* (`rain_risk`, `freezing`, ...);
-  the app turns them into localized sentences.
+- **The phone translates.** The API returns reason *codes* (`rain_risk`, `freezing`, ...);
+  the app turns them into localized sentences (Bulgarian or English).
+- **Personal data stays on the phone.** The wash log, settings, saved places and notifications are
+  stored on the device (UserDefaults and a JSON file). The server never sees them.
 
 ## How the Wash Score works
 
@@ -84,11 +110,12 @@ and is covered by unit tests.
 
 | | |
 |---|---|
-| **iOS** | Swift, SwiftUI, Observation (`@Observable`), async/await, CoreLocation, MapKit · iOS 26+ |
+| **iOS** | Swift, SwiftUI, Observation (`@Observable`), async/await, Swift Charts, CoreLocation, MapKit, UserNotifications, String Catalog (bg + en) · iOS 26+ |
 | **Backend** | Python 3.14, FastAPI, Pydantic Settings, httpx, APScheduler |
 | **Database** | PostgreSQL 17 (Docker), SQLAlchemy 2, Alembic migrations |
 | **Data** | [Open-Meteo](https://open-meteo.com/) hourly forecast + [Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Saharan dust and pollen, optional) |
-| **Tests** | pytest |
+| **Tests** | pytest (backend), GitHub Actions CI |
+| **Packaging** | Dockerfile for the API (optional, see "Hosting") |
 
 ## Run it locally
 
@@ -97,7 +124,7 @@ You need Docker, Python 3.14 and Xcode 27 (for the iOS app).
 **1. Database**
 
 ```bash
-cp .env.example .env          # then set your own password in .env
+cp .env.example .env          # then set your own password in .env (never commit it)
 docker compose up -d          # starts PostgreSQL on localhost:5432
 ```
 
@@ -111,6 +138,9 @@ pip install -r requirements-dev.txt  # the app + test tools (a server needs only
 alembic upgrade head          # creates the tables
 uvicorn app.main:app --reload # API on http://127.0.0.1:8000, docs at /docs
 ```
+
+The settings are read from `.env`. Instead of the three `POSTGRES_*` values you can set a single
+`DATABASE_URL` (for example from a hosting provider); it wins when both are present.
 
 Try it:
 
@@ -171,11 +201,37 @@ pytest
 The tests need neither Docker nor internet: the database and Open-Meteo are replaced
 with small fakes, so they also run without a `.env` file.
 
-**4. iOS app**
+**4. iOS app in the simulator**
 
 Open `ios/Washy/Washy.xcodeproj` in Xcode, choose an iPhone simulator and press **⌘R**.
 The simulator reaches the backend at `127.0.0.1:8000`. To try other places, set a location in
-the simulator via **Features → Location → Custom Location…**
+the simulator via **Features → Location → Custom Location…**. To see the English interface,
+set **App Language** to English in the scheme (Product → Scheme → Edit Scheme → Run → Options).
+
+**5. iOS app on your own iPhone**
+
+A free Apple ID is enough (the app then stops opening after 7 days; press ▶ again to reinstall).
+
+1. Start the API so that the network can reach it: `uvicorn app.main:app --reload --host 0.0.0.0`
+2. iPhone and Mac must be on the **same Wi-Fi**. Check `http://<your-mac>.local:8000/docs` in Safari.
+3. In `ios/Washy/Washy/AppConfig.swift` set the Mac's name in the device Debug address
+   (System Settings → General → Sharing → Local hostname).
+4. Connect the iPhone, enable **Developer Mode** (Settings → Privacy & Security), choose the iPhone
+   in Xcode and press **⌘R**. Trust the developer in Settings → General → VPN & Device Management.
+5. Allow **Local Network** when asked, otherwise the app cannot reach the API.
+
+Debug builds on a real device talk to the Mac over plain `http` (`NSAllowsLocalNetworking` in
+`Washy-Info.plist`; internet addresses still require https). A Release build uses the address
+in the `#else` branch of `AppConfig.swift`, which is a placeholder until the API is hosted.
+
+## Hosting
+
+The repo contains a `backend/Dockerfile` (creates the tables with `alembic upgrade head`, then
+starts uvicorn on `$PORT`) and the API accepts `DATABASE_URL`, so it can run on a container host
+with a managed PostgreSQL. One thing to know: the free Open-Meteo API limits requests **per IP
+address** (10,000 per day). On free hosting tiers many apps share one outgoing IP, so the
+limit can already be used up and the forecast endpoint answers **502**. A host with its own IP
+address, or running the API on your own machine, avoids this.
 
 ## Project structure
 
@@ -186,25 +242,46 @@ backend/
     routers/            HTTP endpoints
     services/           Wash Score, weather client, forecast cache, background refresh
     models/             SQLAlchemy models
-    core/               settings (.env), database session, scheduler
+    core/               settings (.env / DATABASE_URL), database session, scheduler
   alembic/              database migrations
-  tests/                pytest tests (Wash Score, cache, background refresh, API)
+  tests/                pytest tests (Wash Score, cache, refresh, API, settings)
+  Dockerfile            image for hosting the API
 ios/Washy/Washy/
-  ContentView.swift     screens: best day, 7-day list, error state, settings menu
-  DayDetailView.swift   one day: all reasons and an hourly Wash Score chart
-  ForecastViewModel.swift   screen state, location + forecast loading
-  ForecastService.swift     API client
-  LocationService.swift     GPS location and city name
-  DayScore.swift            data model matching the API's JSON
-  ReasonText.swift          reason codes → Bulgarian sentences
+  WashyApp.swift, ContentView.swift      app entry, home screen
+  HomeHero, ScoreRing, WeatherBackground, WeatherMood, WeekStrip   the "living" home screen
+  DayDetailView, StormWarningBanner      one day (hourly charts), hail / storm warning
+  WashAdvice, ReasonText                 "why not today?" sentences, reason codes -> text
+  ForecastViewModel / Service / Store    loading, API client, offline copy of the last forecast
+  LocationService, BulgariaBorder        GPS and the check that a place is in Bulgaria
+  CitySearchView, SavedPlaces            city search and favourite places
+  CarWashMapView, CarWashSearch          car wash map (Apple Maps) and Google Maps links
+  WashLog, WashCleanliness, CleanlinessCard, WashHistoryView   wash log and cleanliness meter
+  WashStats, WashStatsView               statistics and costs
+  SettingsView, AppSettings              settings and their keys / defaults
+  NotificationScheduler                  local notifications
+  OnboardingView                         first-launch welcome pages
+  Localizable.xcstrings                  Bulgarian source text + English translations
 docker-compose.yml      PostgreSQL for local development
 ```
 
 ## Roadmap
 
-- [ ] Manual city search
 - [x] Hourly chart for a selected day
-- [ ] Car wash map
-- [ ] "Tomorrow is a great day to wash" notifications
+- [x] City search and favourite places
+- [x] "I washed my car", cleanliness meter, history and statistics
+- [x] Car wash map
+- [x] Settings and "tomorrow is a great day to wash" notifications
+- [x] Pollen, hail and thunderstorm warnings
+- [x] English interface
+- [ ] Hosted API (needs a host with its own IP address, see "Hosting")
 - [ ] Home screen widget
-- [ ] English interface
+- [ ] Siri / Shortcuts, Live Activity
+- [ ] More than one car, wash type (hand / touchless / self-service)
+- [ ] Share the forecast as an image
+- [ ] Accessibility review
+
+## Data and credits
+
+Weather, air quality and pollen data: [Open-Meteo](https://open-meteo.com/)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free for non-commercial use).
+The app shows this attribution in Settings → About Washy.
