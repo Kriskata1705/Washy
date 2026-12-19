@@ -31,12 +31,12 @@ struct CarWash: Identifiable {
         // Round to 10 m: "850 м", not "847 м" (GPS isn't that precise anyway)
         let rounded = Int((meters / 10).rounded()) * 10
         if rounded < 1_000 {   // checked after rounding, so 997 m becomes "1,0 км", not "1000 м"
-            return "\(rounded) м"
+            return String(localized: "\(rounded) м")
         }
-        // Bulgarian uses a comma for decimals: "1,2 км"
+        // Decimal comma in Bulgarian, point in English: "1,2 км" / "1.2 km"
         let km = (meters / 1_000).formatted(
-            .number.precision(.fractionLength(1)).locale(Locale(identifier: "bg_BG")))
-        return "\(km) км"
+            .number.precision(.fractionLength(1)).locale(WashClock.locale))
+        return String(localized: "\(km) км")
     }
 }
 
@@ -88,7 +88,7 @@ struct CarWashSearch {
         let nearby = items.filter { $0.location.distance(from: center) <= Self.radius }
         return Self.removeDuplicates(nearby)
             .map { item in
-                let name = item.name ?? "Автомивка"
+                let name = item.name ?? String(localized: "Автомивка")
                 return CarWash(
                     id: Self.key(for: item),
                     name: name,

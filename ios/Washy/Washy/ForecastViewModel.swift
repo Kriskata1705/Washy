@@ -157,18 +157,18 @@ final class ForecastViewModel {
         switch error {
         case ForecastError.badStatus(502):
             showSavedOrFail(
-                message: "Метеорологичната услуга не отговаря. Опитай пак след малко.",
-                offlineNote: "Метеорологичната услуга не отговаря — показваме последната запазена прогноза.",
+                message: String(localized: "Метеорологичната услуга не отговаря. Опитай пак след малко."),
+                offlineNote: String(localized: "Метеорологичната услуга не отговаря — показваме последната запазена прогноза."),
                 hours: hours)
         case is DecodingError:
             showSavedOrFail(
-                message: "Сървърът върна неочакван отговор.",
-                offlineNote: "Сървърът върна неочакван отговор — показваме последната запазена прогноза.",
+                message: String(localized: "Сървърът върна неочакван отговор."),
+                offlineNote: String(localized: "Сървърът върна неочакван отговор — показваме последната запазена прогноза."),
                 hours: hours)
         default:
             showSavedOrFail(
-                message: "Няма връзка със сървъра.",
-                offlineNote: "Няма връзка — показваме последната запазена прогноза.",
+                message: String(localized: "Няма връзка със сървъра."),
+                offlineNote: String(localized: "Няма връзка — показваме последната запазена прогноза."),
                 hours: hours)
         }
     }
@@ -216,25 +216,26 @@ final class ForecastViewModel {
                           coordinate: selectedPlace.coordinate))
         }
 
-        let fallbackName = "София"
+        // Our own fallback label (a plain word, so it is translated: "Sofia")
+        let fallbackName = String(localized: "София")
         let sofia = LocationService.sofia
         do {
             let location = try await locationService.currentLocation()
             guard LocationService.isInBulgaria(location.coordinate) else {
                 return (sofia,
-                        Place(name: fallbackName, note: "Washy работи само в България, затова показваме София.",
+                        Place(name: fallbackName, note: String(localized: "Washy работи само в България, затова показваме София."),
                               coordinate: sofia))
             }
             let name = await locationService.placeName(for: location)
             return (location.coordinate,
-                    Place(name: name ?? "Твоето местоположение", note: nil, coordinate: location.coordinate))
+                    Place(name: name ?? String(localized: "Твоето местоположение"), note: nil, coordinate: location.coordinate))
         } catch LocationError.denied {
             return (sofia,
-                    Place(name: fallbackName, note: "Нямаме достъп до местоположението ти. Можеш да го разрешиш от Настройки.",
+                    Place(name: fallbackName, note: String(localized: "Нямаме достъп до местоположението ти. Можеш да го разрешиш от Настройки."),
                           coordinate: sofia))
         } catch {
             return (sofia,
-                    Place(name: fallbackName, note: "Не успяхме да намерим местоположението ти.",
+                    Place(name: fallbackName, note: String(localized: "Не успяхме да намерим местоположението ти."),
                           coordinate: sofia))
         }
     }

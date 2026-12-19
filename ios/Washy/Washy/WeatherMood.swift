@@ -125,15 +125,15 @@ extension WeatherMood.Sky {
         }
     }
 
-    // Bulgarian word for VoiceOver ("Утре, слънчево, оценка 82")
+    // Word for VoiceOver (localized) ("Утре, слънчево, оценка 82")
     var spokenName: String {
         switch self {
-        case .clear: "слънчево"
-        case .cloudy: "облачно"
-        case .rain: "дъжд"
-        case .snow: "сняг"
-        case .frost: "студено"
-        case .dust: "прашно"
+        case .clear: String(localized: "слънчево")
+        case .cloudy: String(localized: "облачно")
+        case .rain: String(localized: "дъжд")
+        case .snow: String(localized: "сняг")
+        case .frost: String(localized: "студено")
+        case .dust: String(localized: "прашно")
         }
     }
 }

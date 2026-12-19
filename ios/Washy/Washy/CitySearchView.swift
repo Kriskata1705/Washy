@@ -84,8 +84,8 @@ struct CitySearchView: View {
             Button {
                 choose(nil)
             } label: {
-                CityRow(title: "Моето местоположение",
-                        subtitle: "Според GPS на телефона",
+                CityRow(title: String(localized: "Моето местоположение"),
+                        subtitle: String(localized: "Според GPS на телефона"),
                         systemImage: "location.fill",
                         isSelected: model.selectedPlace == nil)
             }
@@ -208,11 +208,11 @@ struct CitySearchView: View {
         defer { isResolving = false }  // runs when the function ends, like "finally"
 
         guard let place = await CitySearchCompleter.resolve(completion) else {
-            problem = "Не намерихме „\(completion.title)“. Провери връзката и опитай пак."
+            problem = String(localized: "Не намерихме „\(completion.title)“. Провери връзката и опитай пак.")
             return
         }
         guard LocationService.isInBulgaria(place.coordinate) else {
-            problem = "„\(place.name)“ е извън България. Washy засега работи само за места в България."
+            problem = String(localized: "„\(place.name)“ е извън България. Washy засега работи само за места в България.")
             return
         }
 

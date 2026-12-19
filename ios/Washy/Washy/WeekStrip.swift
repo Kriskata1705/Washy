@@ -159,18 +159,19 @@ private struct DayChip: View {
     private func spokenText(mood: WeatherMood) -> String {
         // An array of parts joined with ", " like Python's ", ".join(parts)
         var parts = [weekdayName(day), longDate(day), mood.sky.spokenName]
-        parts.append(day.isWashable ? "оценка \(day.score) от 100" : "не е подходящ за миене")
+        parts.append(day.isWashable ? String(localized: "оценка \(day.score) от 100") : String(localized: "не е подходящ за миене"))
         parts.append(heroScoreWord(day))
-        if isBest { parts.append("най-добрият ден") }
-        if !isAllowed { parts.append("не е от твоите дни за миене") }
-        if day.confidence == .low { parts.append("несигурна прогноза") }
+        if isBest { parts.append(String(localized: "най-добрият ден")) }
+        if !isAllowed { parts.append(String(localized: "не е от твоите дни за миене")) }
+        if day.confidence == .low { parts.append(String(localized: "несигурна прогноза")) }
         return parts.joined(separator: ", ")
     }
 }
 
 // MARK: - Date helpers for the strip
 
-private let bulgarian = Locale(identifier: "bg_BG")
+// The language the app is shown in (computed, so it is read fresh each time)
+private var appLocale: Locale { WashClock.locale }
 private let sofia = TimeZone(identifier: "Europe/Sofia")!
 
 // "Днес", "Утре", then "Пт", "Сб" ...
@@ -178,10 +179,10 @@ private func weekdayName(_ day: DayScore) -> String {
     guard let date = day.day else { return day.date }
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = sofia
-    if calendar.isDateInToday(date) { return "Днес" }
-    if calendar.isDateInTomorrow(date) { return "Утре" }
-    let name = date.formatted(Date.FormatStyle(locale: bulgarian, timeZone: sofia).weekday(.abbreviated))
-    return name.capitalized(with: bulgarian)
+    if calendar.isDateInToday(date) { return String(localized: "Днес") }
+    if calendar.isDateInTomorrow(date) { return String(localized: "Утре") }
+    let name = date.formatted(Date.FormatStyle(locale: appLocale, timeZone: sofia).weekday(.abbreviated))
+    return name.capitalized(with: appLocale)
 }
 
 // "5.12"

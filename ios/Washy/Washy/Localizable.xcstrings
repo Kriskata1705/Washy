@@ -1,0 +1,3906 @@
+{
+  "sourceLanguage": "bg",
+  "strings": {
+    "%@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@"
+          }
+        }
+      }
+    },
+    "%@ Другите дни не са по-добри, така че можеш да миеш.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ The other days aren't better, so you can wash."
+          }
+        }
+      }
+    },
+    "%@ Изчакай до %@ – тогава е %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Wait until %@ – it's %lld then."
+          }
+        }
+      }
+    },
+    "%@ Няма по-добър ден през седмицата.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ There's no better day this week."
+          }
+        }
+      }
+    },
+    "%@ градуса": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ degrees"
+          }
+        }
+      }
+    },
+    "%@ е отличен ден за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is an excellent day to wash."
+          }
+        }
+      }
+    },
+    "%@ има %@%% шанс за валеж": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@%% chance of rain"
+          }
+        }
+      }
+    },
+    "%@ км": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ km"
+          }
+        }
+      }
+    },
+    "%@%% шанс за валеж %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%% chance of rain %@"
+          }
+        }
+      }
+    },
+    "%@, а %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, and %@."
+          }
+        }
+      }
+    },
+    "%@, в %lld:00": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, at %lld:00"
+          }
+        }
+      }
+    },
+    "%@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. %@"
+          }
+        }
+      }
+    },
+    "%@. %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. %@. %@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld автомивки до %@ км": {
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld автомивка до %@ км"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld автомивки до %@ км"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld car wash within %@ km"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld car washes within %@ km"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld дни": {
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld ден"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld дни"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld м": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld m"
+          }
+        }
+      }
+    },
+    "%lld миения": {
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld миене"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld миения"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wash"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld washes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld процента": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent"
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        }
+      }
+    },
+    "%lld:00": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld:00"
+          }
+        }
+      }
+    },
+    "0 °C": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 °C"
+          }
+        }
+      }
+    },
+    "24/7": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24/7"
+          }
+        }
+      }
+    },
+    "75 и повече": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "75 and above"
+          }
+        }
+      }
+    },
+    "Washy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washy"
+          }
+        }
+      }
+    },
+    "Washy гледа дъжда, мокрите и осолени пътища, праха и вятъра и дава оценка от 0 до 100 за всеки ден и час. Колкото по-висока, толкова по-добре за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washy looks at the rain, wet and salted roads, dust and wind, and gives a score from 0 to 100 for every day and hour. The higher, the better for washing."
+          }
+        }
+      }
+    },
+    "Washy работи само в България, затова показваме София.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washy only works in Bulgaria, so we're showing Sofia."
+          }
+        }
+      }
+    },
+    "Автомивка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car wash"
+          }
+        }
+      }
+    },
+    "Автомивки наблизо": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car washes nearby"
+          }
+        }
+      }
+    },
+    "Автомивките на самообслужване работят 24/7": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-service car washes run 24/7"
+          }
+        }
+      }
+    },
+    "Без оценка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No score"
+          }
+        }
+      }
+    },
+    "Бележка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        }
+      }
+    },
+    "Беше чиста %@, сега е %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was clean for %@, now %@"
+          }
+        }
+      }
+    },
+    "Блести": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparkling"
+          }
+        }
+      }
+    },
+    "Бяла": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White"
+          }
+        }
+      }
+    },
+    "В гараж колата се цапа по-бавно: дъждът, прахът и вятърът се броят наполовина в „Чистота на колата“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a garage the car gets dirty more slowly: rain, dust and wind count half in “Car cleanliness”."
+          }
+        }
+      }
+    },
+    "В дните, в които миеш, времето не е подходящо за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the days you wash, the weather isn't suitable for washing."
+          }
+        }
+      }
+    },
+    "Валеж %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rain %lld%%"
+          }
+        }
+      }
+    },
+    "Валя %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rained %@"
+          }
+        }
+      }
+    },
+    "Валяло е в последните 6 часа (мокри, кални пътища)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It rained in the last 6 hours (wet, muddy roads)"
+          }
+        }
+      }
+    },
+    "Версия": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "Ветровито е (%@ км/ч)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's windy (%@ km/h)"
+          }
+        }
+      }
+    },
+    "Ветровито – %@ км/ч": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windy – %@ km/h"
+          }
+        }
+      }
+    },
+    "Вечерта преди хубав ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The evening before a nice day"
+          }
+        }
+      }
+    },
+    "Виж в Google Maps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View in Google Maps"
+          }
+        }
+      }
+    },
+    "Висока сигурност": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High confidence"
+          }
+        }
+      }
+    },
+    "Включени са и нощните часове (автомивки 24/7).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night hours are included too (24/7 car washes)."
+          }
+        }
+      }
+    },
+    "Включи напомняния": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on reminders"
+          }
+        }
+      }
+    },
+    "Време е за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's time to wash"
+          }
+        }
+      }
+    },
+    "Всички записани миения ще бъдат изтрити. Това не може да се отмени.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All saved washes will be deleted. This can't be undone."
+          }
+        }
+      }
+    },
+    "Всички миения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All washes"
+          }
+        }
+      }
+    },
+    "Вятър %lld км/ч": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind %lld km/h"
+          }
+        }
+      }
+    },
+    "Вятър над 20 / 30 км/ч (навява прах)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind above 20 / 30 km/h (blows dust)"
+          }
+        }
+      }
+    },
+    "Вятърът е силен (%@ км/ч)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wind is strong (%@ km/h)"
+          }
+        }
+      }
+    },
+    "Гледаме към небето…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking at the sky…"
+          }
+        }
+      }
+    },
+    "Град или село в България": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Town or village in Bulgaria"
+          }
+        }
+      }
+    },
+    "Градушка %@ около %@ — прибери колата на закрито": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hail %@ around %@ — put the car under cover"
+          }
+        }
+      }
+    },
+    "Градушка около %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hail around %@"
+          }
+        }
+      }
+    },
+    "Граница на замръзване, 0 градуса": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freezing line, 0 degrees"
+          }
+        }
+      }
+    },
+    "Гръмотевична буря %@ около %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thunderstorm %@ around %@"
+          }
+        }
+      }
+    },
+    "Гръмотевична буря около %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thunderstorm around %@"
+          }
+        }
+      }
+    },
+    "Да изтрия ли историята?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the history?"
+          }
+        }
+      }
+    },
+    "Данни за времето": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather data"
+          }
+        }
+      }
+    },
+    "Денонощно": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open 24 hours"
+          }
+        }
+      }
+    },
+    "Денят е далеч напред – прогнозата може да се промени.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day is far ahead – the forecast may change."
+          }
+        }
+      }
+    },
+    "Денят е само средно подходящ.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day is only so-so for washing."
+          }
+        }
+      }
+    },
+    "Детайли по часове": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hourly details"
+          }
+        }
+      }
+    },
+    "Днес": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Дни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        }
+      }
+    },
+    "До": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To"
+          }
+        }
+      }
+    },
+    "Добави %@ в любими": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %@ to favourites"
+          }
+        }
+      }
+    },
+    "Добави деня": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add the day"
+          }
+        }
+      }
+    },
+    "Добави миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add wash"
+          }
+        }
+      }
+    },
+    "Добави миене от по-рано": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an earlier wash"
+          }
+        }
+      }
+    },
+    "Добави цена": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add price"
+          }
+        }
+      }
+    },
+    "Добър ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good day"
+          }
+        }
+      }
+    },
+    "Добър ден за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good day to wash"
+          }
+        }
+      }
+    },
+    "Докосни или плъзни пръст по графиките, за да видиш всеки час. Часовете без стълб вече са минали или са извън избраните часове за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch or drag along the charts to see each hour. Hours without a bar are already past or outside your chosen washing hours."
+          }
+        }
+      }
+    },
+    "Дъжд в следващите 5 дни (по-близките дни тежат повече)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rain in the next 5 days (nearer days count more)"
+          }
+        }
+      }
+    },
+    "Дъждът %@ ще я изцапа": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rain %@ will dirty it"
+          }
+        }
+      }
+    },
+    "Жълта": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
+          }
+        }
+      }
+    },
+    "За Washy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About Washy"
+          }
+        }
+      }
+    },
+    "За всеки час започваме от 100 точки и вадим точки за всичко, което би изцапало колата скоро след миенето. Колкото по-висока е оценката, толкова по-дълго колата ще остане чиста.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For each hour we start from 100 points and subtract points for everything that would dirty the car soon after washing. The higher the score, the longer the car will stay clean."
+          }
+        }
+      }
+    },
+    "За днес вече е късно": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's too late for today"
+          }
+        }
+      }
+    },
+    "За днес вече е късно, а по-нататък няма подходящ ден.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's too late today, and no suitable day is left later on."
+          }
+        }
+      }
+    },
+    "За днес вече е късно. Най-добре %@ – %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's too late today. Best: %@ – %lld."
+          }
+        }
+      }
+    },
+    "Замръзване": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freezing"
+          }
+        }
+      }
+    },
+    "Запази": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Записахме миенето": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash saved"
+          }
+        }
+      }
+    },
+    "Записва, че колата е измита сега": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records that the car was washed just now"
+          }
+        }
+      }
+    },
+    "Зареждаме прогнозата за следващите 7 дни.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading the forecast for the next 7 days."
+          }
+        }
+      }
+    },
+    "Затвори": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "Защо такава оценка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why this score"
+          }
+        }
+      }
+    },
+    "Зелена": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
+    "Избери деня, в който е измита колата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick the day the car was washed"
+          }
+        }
+      }
+    },
+    "Известия": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications"
+          }
+        }
+      }
+    },
+    "Измита вчера": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washed yesterday"
+          }
+        }
+      }
+    },
+    "Измита днес": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washed today"
+          }
+        }
+      }
+    },
+    "Измита днес – браво!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washed today – well done!"
+          }
+        }
+      }
+    },
+    "Измита преди %lld дни": {
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Измита преди %lld ден"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Измита преди %lld дни"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Washed %lld day ago"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Washed %lld days ago"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Измих я днес": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I washed it today"
+          }
+        }
+      }
+    },
+    "Измих я по-рано…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I washed it earlier…"
+          }
+        }
+      }
+    },
+    "Използваме я само за да покажем прогнозата за мястото, където си. Ако не искаш, можеш да избереш град ръчно по-късно.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We only use it to show the forecast for where you are. If you'd rather not, you can pick a city by hand later."
+          }
+        }
+      }
+    },
+    "Изтрива току-що записаното миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the wash you just saved"
+          }
+        }
+      }
+    },
+    "Изтрий": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Изтрий %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@"
+          }
+        }
+      }
+    },
+    "Изтрий историята на миенията": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete wash history"
+          }
+        }
+      }
+    },
+    "Изцапа се още първия ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got dirty on the very first day"
+          }
+        }
+      }
+    },
+    "Име на мястото": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place name"
+          }
+        }
+      }
+    },
+    "История": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        }
+      }
+    },
+    "Кажи ни, когато измиеш колата, и Washy ще следи колко дълго остава чиста според времето.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell us when you wash the car, and Washy will track how long it stays clean, based on the weather."
+          }
+        }
+      }
+    },
+    "Как се изчислява": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it is calculated"
+          }
+        }
+      }
+    },
+    "Как се изчислява оценката": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How the score is calculated"
+          }
+        }
+      }
+    },
+    "Какво намалява оценката": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What lowers the score"
+          }
+        }
+      }
+    },
+    "Кога": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When"
+          }
+        }
+      }
+    },
+    "Кога да измиеш колата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When to wash your car"
+          }
+        }
+      }
+    },
+    "Кога мия": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When I wash"
+          }
+        }
+      }
+    },
+    "Кога я изми за последно?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When did you last wash it?"
+          }
+        }
+      }
+    },
+    "Кога я изми?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When did you wash it?"
+          }
+        }
+      }
+    },
+    "Когато чистотата падне под „Чиста“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When cleanliness drops below “Clean”"
+          }
+        }
+      }
+    },
+    "Колата вече е мръсна — виж в Washy кога е най-добре да я измиеш": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The car is dirty already — check Washy for the best time to wash it"
+          }
+        }
+      }
+    },
+    "Колата вече е мръсна — следващият добър ден е %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The car is dirty already — the next good day is %@"
+          }
+        }
+      }
+    },
+    "Колата остава чиста %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The car stays clean for %@"
+          }
+        }
+      }
+    },
+    "Колата остава чиста поне %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The car stays clean for at least %@"
+          }
+        }
+      }
+    },
+    "Колата ти е мръсна": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your car is dirty"
+          }
+        }
+      }
+    },
+    "Колко милиметра дъжд се очакват": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many millimetres of rain are expected"
+          }
+        }
+      }
+    },
+    "Леко прашна": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slightly dusty"
+          }
+        }
+      }
+    },
+    "Локация": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        }
+      }
+    },
+    "Лош ден за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bad day to wash"
+          }
+        }
+      }
+    },
+    "Любими": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourites"
+          }
+        }
+      }
+    },
+    "Любими места": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourite places"
+          }
+        }
+      }
+    },
+    "Любимо място": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favourite place"
+          }
+        }
+      }
+    },
+    "Махни деня": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the day"
+          }
+        }
+      }
+    },
+    "Месец": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        }
+      }
+    },
+    "Места и данни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Places and data"
+          }
+        }
+      }
+    },
+    "Метеорологичната услуга не отговаря — показваме последната запазена прогноза.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The weather service isn't responding — showing the last saved forecast."
+          }
+        }
+      }
+    },
+    "Метеорологичната услуга не отговаря. Опитай пак след малко.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The weather service isn't responding. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash"
+          }
+        }
+      }
+    },
+    "Миения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washes"
+          }
+        }
+      }
+    },
+    "Миения по месеци": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washes by month"
+          }
+        }
+      }
+    },
+    "Миения по месеци за последната година": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washes by month over the last year"
+          }
+        }
+      }
+    },
+    "Миения тази година": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washes this year"
+          }
+        }
+      }
+    },
+    "Миения този месец": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washes this month"
+          }
+        }
+      }
+    },
+    "Миенията се пазят само на този телефон.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Washes are kept only on this phone."
+          }
+        }
+      }
+    },
+    "Много прашец %@ – лепне по колата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lots of pollen %@ – it sticks to the car"
+          }
+        }
+      }
+    },
+    "Моето местоположение": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My location"
+          }
+        }
+      }
+    },
+    "Моята кола": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My car"
+          }
+        }
+      }
+    },
+    "Мръсна": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirty"
+          }
+        }
+      }
+    },
+    "Място": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place"
+          }
+        }
+      }
+    },
+    "Навигирай": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate"
+          }
+        }
+      }
+    },
+    "Навън е под нулата (%@°C)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's below freezing outside (%@°C)"
+          }
+        }
+      }
+    },
+    "Най-бледи са дните, в които не миеш (виж Настройки).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The faintest days are the ones you don't wash on (see Settings)."
+          }
+        }
+      }
+    },
+    "Най-висок шанс за валеж: %lld %% в %lld:00.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highest chance of rain: %lld %% at %lld:00."
+          }
+        }
+      }
+    },
+    "Най-добре в %lld:00": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best at %lld:00"
+          }
+        }
+      }
+    },
+    "Най-добрият ден за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best day to wash"
+          }
+        }
+      }
+    },
+    "Най-добрият час": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best hour"
+          }
+        }
+      }
+    },
+    "Най-добрият час е %lld:00, с оценка %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The best hour is %lld:00, with a score of %lld."
+          }
+        }
+      }
+    },
+    "Най-добър": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best"
+          }
+        }
+      }
+    },
+    "Най-добър час: %lld:00": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best hour: %lld:00"
+          }
+        }
+      }
+    },
+    "Напомняния": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders"
+          }
+        }
+      }
+    },
+    "Напр. „Вкъщи“ или „Вилата“. Остави празно за името на града.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E.g. “Home” or “The cottage”. Leave empty to use the city name."
+          }
+        }
+      }
+    },
+    "Настройки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Натисни „Измих я днес“ на главния екран след всяко миене и тук ще видиш колко дълго е оставала чиста колата.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap “I washed it today” on the main screen after each wash and you will see here how long the car stayed clean."
+          }
+        }
+      }
+    },
+    "Не е за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not for washing"
+          }
+        }
+      }
+    },
+    "Не е подходящо за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not suitable for washing"
+          }
+        }
+      }
+    },
+    "Не мий": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't wash"
+          }
+        }
+      }
+    },
+    "Не намерихме „%@“. Провери връзката и опитай пак.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't find “%@”. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Не се очаква дъжд, сняг или прах": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rain, snow or dust expected"
+          }
+        }
+      }
+    },
+    "Не сега": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "Не успяхме да намерим местоположението ти.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't find your location."
+          }
+        }
+      }
+    },
+    "Не успяхме да потърсим автомивки. Провери интернет връзката.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't search for car washes. Check your internet connection."
+          }
+        }
+      }
+    },
+    "Нещо се обърка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong"
+          }
+        }
+      }
+    },
+    "Ниска сигурност": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low confidence"
+          }
+        }
+      }
+    },
+    "Нито един час от този ден не е подходящ за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hour of this day is suitable for washing."
+          }
+        }
+      }
+    },
+    "Нощен час (съхне по-бавно, сутрин има роса)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night hour (dries more slowly, dew in the morning)"
+          }
+        }
+      }
+    },
+    "Нощно миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night washing"
+          }
+        }
+      }
+    },
+    "Нощно миене – колата съхне по-бавно": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night wash – the car dries more slowly"
+          }
+        }
+      }
+    },
+    "Няма връзка със сървъра.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach the server."
+          }
+        }
+      }
+    },
+    "Няма връзка — показваме последната запазена прогноза.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No connection — showing the last saved forecast."
+          }
+        }
+      }
+    },
+    "Няма намерени автомивки наблизо": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No car washes found nearby"
+          }
+        }
+      }
+    },
+    "Няма подходящ ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No suitable day"
+          }
+        }
+      }
+    },
+    "Няма прогноза": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No forecast"
+          }
+        }
+      }
+    },
+    "Нямаме достъп до местоположението ти. Можеш да го разрешиш от Настройки.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We don't have access to your location. You can allow it in Settings."
+          }
+        }
+      }
+    },
+    "Обади се": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Call"
+          }
+        }
+      }
+    },
+    "Обновено %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %@"
+          }
+        }
+      }
+    },
+    "Около %@ — ако можеш, прибери колата на закрито.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Around %@ — if you can, put the car under cover."
+          }
+        }
+      }
+    },
+    "Опитай пак": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "Остана чиста %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stayed clean for %@"
+          }
+        }
+      }
+    },
+    "От": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        }
+      }
+    },
+    "От %@ до %@ °C.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@ to %@ °C."
+          }
+        }
+      }
+    },
+    "От 50 до 74": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50 to 74"
+          }
+        }
+      }
+    },
+    "Отбележи първото си миене и тук ще се появи статистика.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log your first wash and statistics will appear here."
+          }
+        }
+      }
+    },
+    "Отваря Apple Maps с маршрут с кола": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Apple Maps with driving directions"
+          }
+        }
+      }
+    },
+    "Отваря Google Maps с автомивките в тази зона": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens Google Maps with the car washes in this area"
+          }
+        }
+      }
+    },
+    "Отваря мястото в Google Maps с отзиви и снимки": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the place in Google Maps with reviews and photos"
+          }
+        }
+      }
+    },
+    "Отваря полетата за цена и място": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the price and place fields"
+          }
+        }
+      }
+    },
+    "Отваря прогнозата по часове": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the hourly forecast"
+          }
+        }
+      }
+    },
+    "Отваря редактиране на цената и мястото": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens editing of the price and place"
+          }
+        }
+      }
+    },
+    "Отваря сайта в Safari": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the website in Safari"
+          }
+        }
+      }
+    },
+    "Отказ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Отличен ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excellent day"
+          }
+        }
+      }
+    },
+    "Отмени": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "Оценка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score"
+          }
+        }
+      }
+    },
+    "Оценка %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score %lld"
+          }
+        }
+      }
+    },
+    "Оценка %lld в %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score %lld in %@"
+          }
+        }
+      }
+    },
+    "Оценка %lld от 100": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score %lld out of 100"
+          }
+        }
+      }
+    },
+    "Оценка %lld от 100, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score %lld out of 100, %@"
+          }
+        }
+      }
+    },
+    "Оценка %lld, най-добрият час": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Score %lld, the best hour"
+          }
+        }
+      }
+    },
+    "Оценка за миене (0–100)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash score (0–100)"
+          }
+        }
+      }
+    },
+    "Оценка за миене по часове": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wash score by hour"
+          }
+        }
+      }
+    },
+    "Оценката на деня": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day's score"
+          }
+        }
+      }
+    },
+    "Оценката на деня е тази на най-добрия му час – него ти показваме като „Най-добре в …“. Гледаме само часовете, които си избрал в Настройки.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The day's score is that of its best hour – the one we show as “Best at …”. We only look at the hours you chose in Settings."
+          }
+        }
+      }
+    },
+    "Очаква се валеж (около %@ мм)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rain expected (about %@ mm)"
+          }
+        }
+      }
+    },
+    "Очаква се много прашец %@ – лепне по колата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lots of pollen expected %@ – it sticks to the car"
+          }
+        }
+      }
+    },
+    "Очаква се прах от Сахара %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saharan dust expected %@"
+          }
+        }
+      }
+    },
+    "Очаква се сняг %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow is expected %@"
+          }
+        }
+      }
+    },
+    "Очаква се сняг %@ – пътищата пак ще бъдат осолени": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow expected %@ – the roads will be salted again"
+          }
+        }
+      }
+    },
+    "Очакват се %@ мм валеж в следващите дни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mm of rain expected in the coming days"
+          }
+        }
+      }
+    },
+    "Още": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
+    "Още беше чиста при следващото миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was still clean at the next wash"
+          }
+        }
+      }
+    },
+    "Още няма записани миения. Те се пазят само на този телефон.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No washes saved yet. They're kept only on this phone."
+          }
+        }
+      }
+    },
+    "Още няма миения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No washes yet"
+          }
+        }
+      }
+    },
+    "Паркирам в гараж": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I park in a garage"
+          }
+        }
+      }
+    },
+    "Плъзни наляво, за да изтриеш миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swipe left to delete a wash."
+          }
+        }
+      }
+    },
+    "По часове": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By hour"
+          }
+        }
+      }
+    },
+    "По-бледите дни са далеч напред и прогнозата за тях е по-несигурна.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fainter days are far ahead and their forecast is less certain."
+          }
+        }
+      }
+    },
+    "По-късно": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        }
+      }
+    },
+    "Под 50": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below 50"
+          }
+        }
+      }
+    },
+    "Показва автомивката на картата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the car wash on the map"
+          }
+        }
+      }
+    },
+    "Показва автомивките около %@ на картата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the car washes around %@ on the map"
+          }
+        }
+      }
+    },
+    "Показва всички миения": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows all washes"
+          }
+        }
+      }
+    },
+    "Показва този ден горе": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows this day at the top"
+          }
+        }
+      }
+    },
+    "После прахът от пътя ще си каже думата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After that, road dust will have its say"
+          }
+        }
+      }
+    },
+    "Последните дни от седмицата са далеч напред и прогнозата за тях е по-несигурна, затова никога не ги избираме за „най-добрия ден“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last days of the week are far ahead and their forecast is less certain, so we never pick them as the “best day”."
+          }
+        }
+      }
+    },
+    "Потърси град и докосни звездата, за да го запазиш тук.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for a city and tap the star to save it here."
+          }
+        }
+      }
+    },
+    "Похарчени този месец": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spent this month"
+          }
+        }
+      }
+    },
+    "Почасовата прогноза ще се появи след обновяване.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hourly forecast will appear after a refresh."
+          }
+        }
+      }
+    },
+    "Прах": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dust"
+          }
+        }
+      }
+    },
+    "Прах от Сахара %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saharan dust %@"
+          }
+        }
+      }
+    },
+    "Прах от Сахара %@ (%@ µg/m³)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saharan dust %@ (%@ µg/m³)"
+          }
+        }
+      }
+    },
+    "Прахът от Сахара %@ ще я изцапа": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Saharan dust %@ will dirty it"
+          }
+        }
+      }
+    },
+    "Прашец %lld/м³": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pollen %lld/m³"
+          }
+        }
+      }
+    },
+    "Предупреждение: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning: %@"
+          }
+        }
+      }
+    },
+    "Преименувай": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        }
+      }
+    },
+    "Премахни от любими": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from favourites"
+          }
+        }
+      }
+    },
+    "Премести картата и натисни „Търси в тази зона“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the map and tap “Search this area”."
+          }
+        }
+      }
+    },
+    "Прогнозата вижда само 1–2 дни след миенето, затова оценката може леко да се промени.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The forecast only sees 1–2 days after the wash, so the score may change slightly."
+          }
+        }
+      }
+    },
+    "Прогнозата е кратка и не е сигурна.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The forecast is short and uncertain."
+          }
+        }
+      }
+    },
+    "Прогнозата стига само %@ часа напред": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The forecast only reaches %@ hours ahead"
+          }
+        }
+      }
+    },
+    "Продължи": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        }
+      }
+    },
+    "Пропусни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        }
+      }
+    },
+    "Пътищата още са мокри от валеж": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The roads are still wet from rain"
+          }
+        }
+      }
+    },
+    "Пътищата още са солени след сняг": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The roads are still salty after snow"
+          }
+        }
+      }
+    },
+    "Пътищата са мокри от скорошен валеж": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roads are wet from recent rain"
+          }
+        }
+      }
+    },
+    "Работно време и още": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening hours and more"
+          }
+        }
+      }
+    },
+    "Разреши локация": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow location"
+          }
+        }
+      }
+    },
+    "Разходи": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costs"
+          }
+        }
+      }
+    },
+    "Само обичайният прах от пътя": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the usual road dust"
+          }
+        }
+      }
+    },
+    "Само при оценка поне": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only for a score of at least"
+          }
+        }
+      }
+    },
+    "Само часовете от %lld:00 до %lld:00.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the hours from %lld:00 to %lld:00."
+          }
+        }
+      }
+    },
+    "Самообслужване": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Self-service"
+          }
+        }
+      }
+    },
+    "Сахарски прах до 48 часа след миенето": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saharan dust within 48 hours after washing"
+          }
+        }
+      }
+    },
+    "Сега: %lld%%, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now: %lld%%, %@"
+          }
+        }
+      }
+    },
+    "Силен вятър %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong wind %@"
+          }
+        }
+      }
+    },
+    "Силен вятър – %@ км/ч": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strong wind – %@ km/h"
+          }
+        }
+      }
+    },
+    "Силният вятър %@ ще я напраши": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The strong wind %@ will cover it in dust"
+          }
+        }
+      }
+    },
+    "Синя": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        }
+      }
+    },
+    "Слаб ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poor day"
+          }
+        }
+      }
+    },
+    "Следващите 7 дни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next 7 days"
+          }
+        }
+      }
+    },
+    "Смени": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change"
+          }
+        }
+      }
+    },
+    "Смени мястото": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change place"
+          }
+        }
+      }
+    },
+    "Снегът и солта %@ ще я изцапат": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The snow and salt %@ will dirty it"
+          }
+        }
+      }
+    },
+    "Сняг в последните 48 часа (сол и киша по пътищата)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow in the last 48 hours (salt and slush on the roads)"
+          }
+        }
+      }
+    },
+    "Сняг до 48 часа след миенето (пътищата пак се солят)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow within 48 hours after washing (roads get salted again)"
+          }
+        }
+      }
+    },
+    "Сняг и сол по пътищата %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow and salt on the roads %@"
+          }
+        }
+      }
+    },
+    "Солени пътища след скорошен сняг (%@ см)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salty roads after recent snow (%@ cm)"
+          }
+        }
+      }
+    },
+    "София": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sofia"
+          }
+        }
+      }
+    },
+    "Според GPS на телефона": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on the phone's GPS"
+          }
+        }
+      }
+    },
+    "Сребриста": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silver"
+          }
+        }
+      }
+    },
+    "Средна сигурност": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium confidence"
+          }
+        }
+      }
+    },
+    "Средно %@ ден чиста": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean for %@ day on average"
+          }
+        }
+      }
+    },
+    "Средно %@ дни чиста": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean for %@ days on average"
+          }
+        }
+      }
+    },
+    "Средно на всеки %@ дни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On average every %@ days"
+          }
+        }
+      }
+    },
+    "Средно на миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average per wash"
+          }
+        }
+      }
+    },
+    "Средно чиста %@ дни, рекорд %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean for %@ days on average, record %@"
+          }
+        }
+      }
+    },
+    "Средното ще се появи след второто миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The average will appear after the second wash"
+          }
+        }
+      }
+    },
+    "Става за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okay for washing"
+          }
+        }
+      }
+    },
+    "Статистика": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistics"
+          }
+        }
+      }
+    },
+    "Сухо %@ напред – %@ е отличен ден за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dry for %@ ahead – %@ is an excellent day to wash."
+          }
+        }
+      }
+    },
+    "Сухо време в следващите дни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dry weather in the coming days"
+          }
+        }
+      }
+    },
+    "Сухо поне %@ напред – %@ е отличен ден за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dry for at least %@ ahead – %@ is an excellent day to wash."
+          }
+        }
+      }
+    },
+    "Сървърът върна неочакван отговор — показваме последната запазена прогноза.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server returned an unexpected response — showing the last saved forecast."
+          }
+        }
+      }
+    },
+    "Сървърът върна неочакван отговор.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server returned an unexpected response."
+          }
+        }
+      }
+    },
+    "Тази година": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This year"
+          }
+        }
+      }
+    },
+    "Тази седмица времето не е подходящо за миене.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week the weather isn't suitable for washing."
+          }
+        }
+      }
+    },
+    "Твоето местоположение": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your location"
+          }
+        }
+      }
+    },
+    "Твърде студено (%@°C) – водата замръзва": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too cold (%@°C) – the water freezes"
+          }
+        }
+      }
+    },
+    "Температура": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
+          }
+        }
+      }
+    },
+    "Температура (°C)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature (°C)"
+          }
+        }
+      }
+    },
+    "Температура 0 °C или по-ниска": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature of 0 °C or lower"
+          }
+        }
+      }
+    },
+    "Температура по часове": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature by hour"
+          }
+        }
+      }
+    },
+    "Това е краят на 7-дневната прогноза: още не знаем какво ще е времето в дните след миенето. Оценката може да се промени, затова не предлагаме този ден като най-добър.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the end of the 7-day forecast: we don't yet know the weather in the days after the wash. The score may change, so we don't suggest this day as the best one."
+          }
+        }
+      }
+    },
+    "Този месец": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This month"
+          }
+        }
+      }
+    },
+    "Търсенето не работи в момента. Провери връзката.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search isn't working right now. Check your connection."
+          }
+        }
+      }
+    },
+    "Търси в Google Maps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search in Google Maps"
+          }
+        }
+      }
+    },
+    "Търси в тази зона": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search this area"
+          }
+        }
+      }
+    },
+    "Търсим автомивки…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for car washes…"
+          }
+        }
+      }
+    },
+    "Търсим мястото": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking up the place"
+          }
+        }
+      }
+    },
+    "Търсим най-добрия час през цялото денонощие.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We look for the best hour around the clock."
+          }
+        }
+      }
+    },
+    "Търсим най-добрия час само от %@ до %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We only look for the best hour from %@ to %@."
+          }
+        }
+      }
+    },
+    "Утре": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow"
+          }
+        }
+      }
+    },
+    "Утре е чудесен ден за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tomorrow is a great day to wash"
+          }
+        }
+      }
+    },
+    "Утре се очаква градушка": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hail is expected tomorrow"
+          }
+        }
+      }
+    },
+    "Цветовете": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The colours"
+          }
+        }
+      }
+    },
+    "Цвят": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour"
+          }
+        }
+      }
+    },
+    "Цена (€)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Price (€)"
+          }
+        }
+      }
+    },
+    "Час": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hour"
+          }
+        }
+      }
+    },
+    "Час на известието": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notification time"
+          }
+        }
+      }
+    },
+    "Червена": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
+          }
+        }
+      }
+    },
+    "Черна": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black"
+          }
+        }
+      }
+    },
+    "Чиста": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean"
+          }
+        }
+      }
+    },
+    "Чистота %lld процента, %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanliness %lld percent, %@. %@"
+          }
+        }
+      }
+    },
+    "Чистота на колата": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Car cleanliness"
+          }
+        }
+      }
+    },
+    "Шанс за валеж": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chance of rain"
+          }
+        }
+      }
+    },
+    "Шанс за валеж (%)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chance of rain (%)"
+          }
+        }
+      }
+    },
+    "Шанс за валеж по часове": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chance of rain by hour"
+          }
+        }
+      }
+    },
+    "Ще остане чиста до %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will stay clean until %@"
+          }
+        }
+      }
+    },
+    "Ще остане чиста поне до %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will stay clean until at least %@"
+          }
+        }
+      }
+    },
+    "Ще се изцапа още днес": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It will get dirty today"
+          }
+        }
+      }
+    },
+    "Ще те известим в %@, ако утрешният ден е от твоите дни за миене и има оценка поне %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We'll notify you at %@ if tomorrow is one of your wash days and has a score of at least %lld."
+          }
+        }
+      }
+    },
+    "Ще ти кажем вечерта преди добър ден за миене и когато колата е станала мръсна. Можеш да ги промениш по всяко време в Настройки.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We'll tell you the evening before a good day to wash and when your car has gotten dirty. You can change this any time in Settings."
+          }
+        }
+      }
+    },
+    "в %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on %@"
+          }
+        }
+      }
+    },
+    "в първите 24 часа": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the first 24 hours"
+          }
+        }
+      }
+    },
+    "в следващите %lld дни": {
+      "localizations": {
+        "bg": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "в следващия %lld ден"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "в следващите %lld дни"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in the next %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "in the next %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "в следващите 24 часа": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in the next 24 hours"
+          }
+        }
+      }
+    },
+    "вдругиден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the day after tomorrow"
+          }
+        }
+      }
+    },
+    "вчера": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yesterday"
+          }
+        }
+      }
+    },
+    "във %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on %@"
+          }
+        }
+      }
+    },
+    "ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "day"
+          }
+        }
+      }
+    },
+    "днес": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today"
+          }
+        }
+      }
+    },
+    "дни": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "days"
+          }
+        }
+      }
+    },
+    "до −20": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to −20"
+          }
+        }
+      }
+    },
+    "до −70": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to −70"
+          }
+        }
+      }
+    },
+    "дъжд": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rain"
+          }
+        }
+      }
+    },
+    "колата остава чиста %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the car stays clean for %@"
+          }
+        }
+      }
+    },
+    "колата остава чиста поне %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the car stays clean for at least %@"
+          }
+        }
+      }
+    },
+    "края на деня": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the end of the day"
+          }
+        }
+      }
+    },
+    "на %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on %@"
+          }
+        }
+      }
+    },
+    "на %lld-ия ден след миенето": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on day %lld after the wash"
+          }
+        }
+      }
+    },
+    "най-добре в %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "best at %@"
+          }
+        }
+      }
+    },
+    "най-добрият ден": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the best day"
+          }
+        }
+      }
+    },
+    "напр. Автомивка Лозенец": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Lozenets Car Wash"
+          }
+        }
+      }
+    },
+    "не е от твоите дни за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not one of your wash days"
+          }
+        }
+      }
+    },
+    "не е подходящ за миене": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not suitable for washing"
+          }
+        }
+      }
+    },
+    "несигурна прогноза": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "uncertain forecast"
+          }
+        }
+      }
+    },
+    "облачно": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cloudy"
+          }
+        }
+      }
+    },
+    "от 100": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "out of 100"
+          }
+        }
+      }
+    },
+    "оценка %lld от 100": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "score %lld out of 100"
+          }
+        }
+      }
+    },
+    "оценка 0": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "score 0"
+          }
+        }
+      }
+    },
+    "прашно": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dusty"
+          }
+        }
+      }
+    },
+    "серия чиста": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clean streak"
+          }
+        }
+      }
+    },
+    "слънчево": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sunny"
+          }
+        }
+      }
+    },
+    "сняг": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "snow"
+          }
+        }
+      }
+    },
+    "студено": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cold"
+          }
+        }
+      }
+    },
+    "теб": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "you"
+          }
+        }
+      }
+    },
+    "утре": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tomorrow"
+          }
+        }
+      }
+    },
+    "чиста от %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "clean for %@"
+          }
+        }
+      }
+    },
+    "–": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "–"
+          }
+        }
+      }
+    },
+    "„%@“ е извън България. Washy засега работи само за места в България.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is outside Bulgaria. For now, Washy only works for places in Bulgaria."
+          }
+        }
+      }
+    },
+    "„Най-добрият ден“ се избира само измежду отбелязаните дни.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The “best day” is chosen only from the marked days."
+          }
+        }
+      }
+    },
+    "−10": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−10"
+          }
+        }
+      }
+    },
+    "−10 / −20": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−10 / −20"
+          }
+        }
+      }
+    },
+    "−15": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−15"
+          }
+        }
+      }
+    },
+    "−5": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−5"
+          }
+        }
+      }
+    },
+    "−5 / −10": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−5 / −10"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

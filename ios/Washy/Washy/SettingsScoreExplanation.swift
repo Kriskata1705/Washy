@@ -1,6 +1,6 @@
 import SwiftUI
 
-// "Как се изчислява оценката": the Wash Score rules in plain Bulgarian.
+// "Как се изчислява оценката": the Wash Score rules in plain words (Bulgarian, English in Localizable.xcstrings).
 // The same rules as README.md ("How the Wash Score works") and the server's
 // backend/app/services/wash_score.py. If those change, change this text too.
 struct ScoreExplanationView: View {
@@ -8,9 +8,10 @@ struct ScoreExplanationView: View {
     // A small struct instead of a tuple, so ForEach can tell the rows apart (id).
     private struct Penalty: Identifiable {
         let symbol: String
-        let text: String
-        let points: String
-        var id: String { text }
+        // LocalizedStringKey: the literals below are translated when shown by Text/Label
+        let text: LocalizedStringKey
+        let points: LocalizedStringKey
+        var id: String { symbol }
     }
 
     private let penalties = [
@@ -62,8 +63,8 @@ struct ScoreExplanationView: View {
 // A coloured dot, the score range and its word
 private struct ColorRow: View {
     let color: Color
-    let title: String
-    let word: String
+    let title: LocalizedStringKey
+    let word: LocalizedStringKey
 
     var body: some View {
         LabeledContent {

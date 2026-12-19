@@ -55,7 +55,7 @@ struct HomeHero: View {
                     .font(.largeTitle.bold())
                 // When to wash: "събота, 5 декември, в 8:00"
                 if day.isWashable, let hour = day.bestHour {
-                    Text(isBest ? "\(longDate(day)), в \(hour):00" : "Най-добре в \(hour):00")
+                    Text(isBest ? String(localized: "\(longDate(day)), в \(hour):00") : String(localized: "Най-добре в \(hour):00"))
                         .font(.headline)
                         .foregroundStyle(.white.opacity(0.85))
                 } else if advice == nil, let reason = day.reasons.first {

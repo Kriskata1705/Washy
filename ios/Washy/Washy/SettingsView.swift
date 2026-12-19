@@ -97,9 +97,9 @@ struct SettingsView: View {
 
     private var whenFooter: String {
         let hours = includeNight
-            ? "Търсим най-добрия час през цялото денонощие."
-            : "Търсим най-добрия час само от \(hourText(washStartHour)) до \(hourText(washEndHour))."
-        return hours + " „Най-добрият ден“ се избира само измежду отбелязаните дни."
+            ? String(localized: "Търсим най-добрия час през цялото денонощие.")
+            : String(localized: "Търсим най-добрия час само от \(hourText(washStartHour)) до \(hourText(washEndHour)).")
+        return hours + " " + String(localized: "„Най-добрият ден“ се избира само измежду отбелязаните дни.")
     }
 
     // A Binding made by hand: get = read the value, set = what happens on a change.
@@ -240,8 +240,8 @@ struct SettingsView: View {
         } footer: {
             // Also says why the delete row is grey when there is nothing to delete
             Text(tracker.log.washes.isEmpty
-                 ? "Още няма записани миения. Те се пазят само на този телефон."
-                 : "Миенията се пазят само на този телефон.")
+                 ? String(localized: "Още няма записани миения. Те се пазят само на този телефон.")
+                 : String(localized: "Миенията се пазят само на този телефон."))
         }
     }
 
@@ -282,7 +282,7 @@ private func hourText(_ hour: Int) -> String { "\(hour):00" }
 
 // "1 миене", "5 миения"
 private func washesText(_ count: Int) -> String {
-    count == 1 ? "1 миене" : "\(count) миения"
+    String(localized: "\(count) миения")   // plural forms in the catalog
 }
 
 // Seven round buttons, Monday first. Tapping one turns that day on or off.
@@ -327,7 +327,7 @@ private struct WeekdayChips: View {
             .buttonStyle(.plain)
             .accessibilityLabel(WashWeekdays.fullName(weekday))
             .accessibilityAddTraits(isOn ? .isSelected : [])
-            .accessibilityHint(isOn ? "Махни деня" : "Добави деня")
+            .accessibilityHint(isOn ? String(localized: "Махни деня") : String(localized: "Добави деня"))
         }
     }
 
@@ -424,8 +424,8 @@ private extension CarColor {
 
 // "Данни за времето" with the source under it, and the "opens in Safari" arrow
 private struct AttributionRow: View {
-    let title: String
-    let source: String
+    let title: LocalizedStringKey   // translated by Text
+    let source: String              // a website name: not translated
 
     var body: some View {
         HStack {

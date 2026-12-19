@@ -35,14 +35,14 @@ struct WashStatsView: View {
     private func tiles(_ stats: WashStats) -> some View {
         // Grid adapts to big text: 3 columns that wrap when they get too wide
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 12)], spacing: 12) {
-            StatTile(value: "\(stats.washesThisMonth)", title: "Миения този месец", symbol: "drop.fill")
+            StatTile(value: "\(stats.washesThisMonth)", title: String(localized: "Миения този месец"), symbol: "drop.fill")
             StatTile(value: stats.currentStreak.map { "\($0)" } ?? "–",
-                     title: stats.currentStreak.map { "чиста от \(dayWord($0))" } ?? "серия чиста",
+                     title: stats.currentStreak.map { String(localized: "чиста от \(dayWord($0))") } ?? String(localized: "серия чиста"),
                      symbol: "sparkles")
             if stats.hasPrices {
-                StatTile(value: money(stats.spentThisMonth), title: "Похарчени този месец", symbol: "eurosign.circle.fill")
+                StatTile(value: money(stats.spentThisMonth), title: String(localized: "Похарчени този месец"), symbol: "eurosign.circle.fill")
             } else {
-                StatTile(value: "\(stats.washesThisYear)", title: "Миения тази година", symbol: "calendar")
+                StatTile(value: "\(stats.washesThisYear)", title: String(localized: "Миения тази година"), symbol: "calendar")
             }
         }
     }
@@ -70,7 +70,7 @@ struct WashStatsView: View {
             .frame(height: 180)
             // VoiceOver reads one summary instead of 12 bars
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Миения по месеци за последната година")
+            .accessibilityLabel(String(localized: "Миения по месеци за последната година"))
             .accessibilityValue(chartSummary(stats))
             if let between = stats.averageDaysBetweenWashes {
                 Text("Средно на всеки \(oneDecimal(between)) дни")
@@ -87,11 +87,11 @@ struct WashStatsView: View {
     private func costs(_ stats: WashStats) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Разходи").font(.headline)
-            row("Този месец", money(stats.spentThisMonth))
-            row("Тази година", money(stats.spentThisYear))
-            if let average = stats.averagePrice { row("Средно на миене", money(average)) }
+            row(String(localized: "Този месец"), money(stats.spentThisMonth))
+            row(String(localized: "Тази година"), money(stats.spentThisYear))
+            if let average = stats.averagePrice { row(String(localized: "Средно на миене"), money(average)) }
             if let place = stats.favouritePlace {
-                row("Любимо място", "\(place.name) (\(place.count))")
+                row(String(localized: "Любимо място"), "\(place.name) (\(place.count))")
             }
         }
         .card()
@@ -116,7 +116,7 @@ struct WashStatsView: View {
         value.formatted(.number.precision(.fractionLength(0...1)).locale(WashClock.locale))
     }
 
-    private func dayWord(_ days: Int) -> String { days == 1 ? "1 ден" : "\(days) дни" }
+    private func dayWord(_ days: Int) -> String { WashClock.days(days) }
 
     private func chartSummary(_ stats: WashStats) -> String {
         let months = stats.washesPerMonth.map { item -> String in

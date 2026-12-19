@@ -72,13 +72,13 @@ enum CarColor: String, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .white: "Бяла"
-        case .silver: "Сребриста"
-        case .black: "Черна"
-        case .red: "Червена"
-        case .blue: "Синя"
-        case .green: "Зелена"
-        case .yellow: "Жълта"
+        case .white: String(localized: "Бяла")
+        case .silver: String(localized: "Сребриста")
+        case .black: String(localized: "Черна")
+        case .red: String(localized: "Червена")
+        case .blue: String(localized: "Синя")
+        case .green: String(localized: "Зелена")
+        case .yellow: String(localized: "Жълта")
         }
     }
 
@@ -152,8 +152,8 @@ struct WashHours: Codable, Equatable {
 
     // "Само от 8:00 до 18:00." for the home screen
     var summary: String {
-        guard let startHour, let endHour else { return "Включени са и нощните часове (автомивки 24/7)." }
-        return "Само часовете от \(startHour):00 до \(endHour):00."
+        guard let startHour, let endHour else { return String(localized: "Включени са и нощните часове (автомивки 24/7).") }
+        return String(localized: "Само часовете от \(startHour):00 до \(endHour):00.")
     }
 }
 
@@ -176,14 +176,15 @@ extension WashWeekdays {
         return allows(weekday: WashClock.calendar.component(.weekday, from: date))
     }
 
-    // "Пн" for the chips and "понеделник" for VoiceOver.
-    // Index 1 = Sunday, like Calendar (index 0 is unused).
+    // "Пн" / "Mon" for the chips and "понеделник" / "Monday" for VoiceOver (weekday 1 = Sunday).
     static func shortName(_ weekday: Int) -> String {
-        ["", "Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][weekday]
+        // The system's own short names ("пн" / "Mon"), first letter capital
+        let name = WashClock.calendar.shortStandaloneWeekdaySymbols[weekday - 1]
+        return name.prefix(1).uppercased() + name.dropFirst()
     }
 
     static func fullName(_ weekday: Int) -> String {
-        ["", "неделя", "понеделник", "вторник", "сряда", "четвъртък", "петък", "събота"][weekday]
+        WashClock.calendar.standaloneWeekdaySymbols[weekday - 1]
     }
 }
 

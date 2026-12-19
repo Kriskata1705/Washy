@@ -26,7 +26,7 @@ struct DirtHit: Equatable {
 //   cleanliness = 100 − base decay − the dirt hits of every day since the wash
 //
 //   base decay  3 points per day, always (road grime, pollen, normal dust).
-//               A dry week → 79 %, still "Чиста". Days the app never saw count only this.
+//               A dry week → 79 %, still String(localized: "Чиста"). Days the app never saw count only this.
 //   rain        a day with ≥ 0.3 mm (the server's "dry day" limit):
 //               12 + 6 per mm, at most 45. Rain itself is not dirty, but the drops
 //               dry into spots and the wheels throw road water on the body.
@@ -59,7 +59,7 @@ enum Cleanliness {
     static let minimumForecastChance = 0.3
     static let garageWeatherFactor = 0.5
 
-    // At or above this the car counts as "clean" (the word "Чиста")
+    // At or above this the car counts as "clean" (the word String(localized: "Чиста"))
     static let cleanThreshold = 70.0
 
     // The dirt hits of each day in `hours`, biggest first within a day.
@@ -249,10 +249,10 @@ enum CleanLevel: Equatable {
 
     var title: String {
         switch self {
-        case .sparkling: "Блести"
-        case .clean: "Чиста"
-        case .dusty: "Леко прашна"
-        case .dirty: "Мръсна"
+        case .sparkling: String(localized: "Блести")
+        case .clean: String(localized: "Чиста")
+        case .dusty: String(localized: "Леко прашна")
+        case .dirty: String(localized: "Мръсна")
         }
     }
 }

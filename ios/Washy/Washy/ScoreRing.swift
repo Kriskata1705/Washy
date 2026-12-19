@@ -54,7 +54,7 @@ struct ScoreRing: View {
         .padding(stroke / 2)
         // VoiceOver reads one sentence instead of the separate parts
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isWashable ? "Оценка \(score) от 100" : "Не е подходящо за миене")
+        .accessibilityLabel(isWashable ? String(localized: "Оценка \(score) от 100") : String(localized: "Не е подходящо за миене"))
     }
 }
 
@@ -62,11 +62,11 @@ struct ScoreRing: View {
 // colour only. The limits match scoreColor(): 75+ green, 50–74 orange, below 50 red.
 // (DayDetailView has a longer version, scoreWord(), for its header.)
 func heroScoreWord(_ day: DayScore) -> String {
-    guard day.isWashable else { return "Не мий" }
+    guard day.isWashable else { return String(localized: "Не мий") }
     switch day.score {
-    case 75...: return "Отличен ден"
-    case 50..<75: return "Добър ден"
-    default: return "Слаб ден"
+    case 75...: return String(localized: "Отличен ден")
+    case 50..<75: return String(localized: "Добър ден")
+    default: return String(localized: "Слаб ден")
     }
 }
 

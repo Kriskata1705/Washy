@@ -121,7 +121,7 @@ private struct DayHeader: View {
             // VoiceOver reads the group as one sentence: "Оценка 82 от 100, Добър ден за миене"
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(day.isWashable
-                                ? "Оценка \(day.score) от 100, \(scoreWord(day))"
+                                ? String(localized: "Оценка \(day.score) от 100, \(scoreWord(day))")
                                 : scoreWord(day))
 
             VStack(alignment: .leading, spacing: 8) {
@@ -173,15 +173,15 @@ private struct HourSummary: View {
     }
 
     private var scoreText: String {
-        if let score = hour.score { "Оценка \(score)" } else { "Без оценка" }
+        if let score = hour.score { String(localized: "Оценка \(score)") } else { String(localized: "Без оценка") }
     }
-    private var rainText: String { "Валеж \(Int(hour.precipitationProbability))%" }
+    private var rainText: String { String(localized: "Валеж \(Int(hour.precipitationProbability))%") }
     private var temperatureText: String { "\(oneDecimal(hour.temperature)) °C" }
-    private var windText: String { "Вятър \(Int(hour.windSpeed)) км/ч" }
+    private var windText: String { String(localized: "Вятър \(Int(hour.windSpeed)) км/ч") }
     // Only when there is pollen at all (nil or 0 = unknown or none: say nothing)
     private var pollenText: String? {
         guard let pollen = hour.pollen, pollen > 0 else { return nil }
-        return "Прашец \(Int(pollen))/м³"
+        return String(localized: "Прашец \(Int(pollen))/м³")
     }
 }
 
@@ -241,7 +241,7 @@ private struct ScoreChart: View {
                         }
                         // What VoiceOver says for this column
                         .accessibilityLabel("\(hour.hour):00")
-                        .accessibilityValue(isBest ? "Оценка \(score), най-добрият час" : "Оценка \(score)")
+                        .accessibilityValue(isBest ? String(localized: "Оценка \(score), най-добрият час") : String(localized: "Оценка \(score)"))
                     }
                 }
                 SelectionRule(hour: selectedHour)
@@ -258,9 +258,9 @@ private struct ScoreChart: View {
             .hourAxis()
             .chartXSelection(value: $selectedHour)
             .accessibilityChartDescriptor(HourlyChartDescriptor(
-                title: "Оценка за миене по часове",
+                title: String(localized: "Оценка за миене по часове"),
                 summary: summary,
-                valueName: "Оценка",
+                valueName: String(localized: "Оценка"),
                 unit: "",
                 range: 0...100,
                 points: hours.compactMap { hour in
@@ -278,8 +278,8 @@ extension ScoreChart {
     var summary: String {
         guard let bestHour, let best = hours.first(where: { $0.hour == bestHour }),
               let score = best.score
-        else { return "Нито един час от този ден не е подходящ за миене." }
-        return "Най-добрият час е \(bestHour):00, с оценка \(score)."
+        else { return String(localized: "Нито един час от този ден не е подходящ за миене.") }
+        return String(localized: "Най-добрият час е \(bestHour):00, с оценка \(score).")
     }
 }
 
@@ -302,7 +302,7 @@ private struct RainChart: View {
                     .foregroundStyle(Color.teal)
                     .cornerRadius(2)
                     .accessibilityLabel("\(hour.hour):00")
-                    .accessibilityValue("\(Int(hour.precipitationProbability)) процента")
+                    .accessibilityValue(String(localized: "\(Int(hour.precipitationProbability)) процента"))
                 }
                 SelectionRule(hour: selectedHour)
             }
@@ -318,9 +318,9 @@ private struct RainChart: View {
             .hourAxis()
             .chartXSelection(value: $selectedHour)
             .accessibilityChartDescriptor(HourlyChartDescriptor(
-                title: "Шанс за валеж по часове",
+                title: String(localized: "Шанс за валеж по часове"),
                 summary: summary,
-                valueName: "Шанс за валеж",
+                valueName: String(localized: "Шанс за валеж"),
                 unit: " %",
                 range: 0...100,
                 points: hours.map { (hour: $0.hour, value: $0.precipitationProbability) }))
@@ -333,7 +333,7 @@ private struct RainChart: View {
     private var summary: String {
         guard let wettest = hours.max(by: { $0.precipitationProbability < $1.precipitationProbability })
         else { return "" }
-        return "Най-висок шанс за валеж: \(Int(wettest.precipitationProbability)) % в \(wettest.hour):00."
+        return String(localized: "Най-висок шанс за валеж: \(Int(wettest.precipitationProbability)) % в \(wettest.hour):00.")
     }
 }
 
@@ -363,7 +363,7 @@ private struct TemperatureChart: View {
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
-                        .accessibilityLabel("Граница на замръзване, 0 градуса")
+                        .accessibilityLabel(String(localized: "Граница на замръзване, 0 градуса"))
                 }
                 ForEach(hours) { hour in
                     // LineMark connects the points in order of x
@@ -375,7 +375,7 @@ private struct TemperatureChart: View {
                     .lineStyle(StrokeStyle(lineWidth: 2))
                     .interpolationMethod(.monotone)  // a smooth curve without fake peaks
                     .accessibilityLabel("\(hour.hour):00")
-                    .accessibilityValue("\(oneDecimal(hour.temperature)) градуса")
+                    .accessibilityValue(String(localized: "\(oneDecimal(hour.temperature)) градуса"))
                 }
                 SelectionRule(hour: selectedHour)
             }
@@ -392,9 +392,9 @@ private struct TemperatureChart: View {
             .hourAxis()
             .chartXSelection(value: $selectedHour)
             .accessibilityChartDescriptor(HourlyChartDescriptor(
-                title: "Температура по часове",
+                title: String(localized: "Температура по часове"),
                 summary: summary,
-                valueName: "Температура",
+                valueName: String(localized: "Температура"),
                 unit: " °C",
                 range: temperatureRange,
                 points: hours.map { (hour: $0.hour, value: $0.temperature) }))
@@ -410,7 +410,7 @@ private struct TemperatureChart: View {
 
     // "От -7,0 до -1,0 °C."
     private var summary: String {
-        "От \(oneDecimal(temperatureRange.lowerBound)) до \(oneDecimal(temperatureRange.upperBound)) °C."
+        String(localized: "От \(oneDecimal(temperatureRange.lowerBound)) до \(oneDecimal(temperatureRange.upperBound)) °C.")
     }
 }
 
@@ -430,7 +430,7 @@ private struct HourlyChartDescriptor: AXChartDescriptorRepresentable {
         // Copy to a local constant, so the closure below captures only a String
         let unit = unit
         let xAxis = AXNumericDataAxisDescriptor(
-            title: "Час", range: 0...23, gridlinePositions: []
+            title: String(localized: "Час"), range: 0...23, gridlinePositions: []
         ) { hour in "\(Int(hour)):00" }
         let yAxis = AXNumericDataAxisDescriptor(
             title: valueName, range: range, gridlinePositions: []
@@ -484,10 +484,11 @@ private struct YAxisText: View {
 }
 
 private struct ChartTitle: View {
-    let title: String
+    // LocalizedStringKey: a literal like ChartTitle("...") gets translated by Text
+    let title: LocalizedStringKey
 
     // "_ title" = no argument label, so we can write ChartTitle("...")
-    init(_ title: String) {
+    init(_ title: LocalizedStringKey) {
         self.title = title
     }
 
@@ -532,17 +533,17 @@ private func barEnd(_ hour: Int) -> Double { Double(hour) + 0.3 }
 // A word next to the score, so the meaning never depends on color alone
 // (same limits as scoreColor: 75+ green, 50–74 orange, below 50 red).
 func scoreWord(_ day: DayScore) -> String {
-    guard day.isWashable else { return "Не е за миене" }
-    if day.score >= 75 { return "Добър ден за миене" }
-    if day.score >= 50 { return "Става за миене" }
-    return "Лош ден за миене"
+    guard day.isWashable else { return String(localized: "Не е за миене") }
+    if day.score >= 75 { return String(localized: "Добър ден за миене") }
+    if day.score >= 50 { return String(localized: "Става за миене") }
+    return String(localized: "Лош ден за миене")
 }
 
 private func confidenceTitle(_ confidence: Confidence) -> String {
     switch confidence {
-    case .high: "Висока сигурност"
-    case .medium: "Средна сигурност"
-    case .low: "Ниска сигурност"
+    case .high: String(localized: "Висока сигурност")
+    case .medium: String(localized: "Средна сигурност")
+    case .low: String(localized: "Ниска сигурност")
     }
 }
 
@@ -560,20 +561,21 @@ private func confidenceExplanation(_ confidence: Confidence) -> String? {
     case .high:
         nil
     case .medium:
-        "Прогнозата вижда само 1–2 дни след миенето, затова оценката може леко да се промени."
+        String(localized: "Прогнозата вижда само 1–2 дни след миенето, затова оценката може леко да се промени.")
     case .low:
-        "Това е краят на 7-дневната прогноза: още не знаем какво ще е времето в дните след миенето. Оценката може да се промени, затова не предлагаме този ден като най-добър."
+        String(localized: "Това е краят на 7-дневната прогноза: още не знаем какво ще е времето в дните след миенето. Оценката може да се промени, затова не предлагаме този ден като най-добър.")
     }
 }
 
 // "Градушка около 15:00" / "Гръмотевична буря около 18:00"
 private func stormText(_ warning: StormWarning) -> String {
-    (warning.isHail ? "Градушка" : "Гръмотевична буря") + " около " + String(format: "%02d:00", warning.hour)
+    let time = String(format: "%02d:00", warning.hour)
+    return warning.isHail ? String(localized: "Градушка около \(time)") : String(localized: "Гръмотевична буря около \(time)")
 }
 
-// 7.25 -> "7,3" (Bulgarian decimal comma)
+// 7.25 -> "7,3" in Bulgarian, "7.3" in English
 private func oneDecimal(_ value: Double) -> String {
-    value.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "bg_BG")))
+    value.formatted(.number.precision(.fractionLength(1)).locale(WashClock.locale))
 }
 
 #Preview("Добър ден") {

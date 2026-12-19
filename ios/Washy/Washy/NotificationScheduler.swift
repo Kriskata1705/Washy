@@ -111,8 +111,8 @@ enum NotificationScheduler {
             else { return nil }
             return PlannedNotification(
                 id: hailPrefix + day.date, date: fireDate,
-                title: "Утре се очаква градушка",
-                body: "Около " + String(format: "%02d:00", warning.hour) + " — ако можеш, прибери колата на закрито.")
+                title: String(localized: "Утре се очаква градушка"),
+                body: String(localized: "Около \(String(format: "%02d:00", warning.hour)) — ако можеш, прибери колата на закрито."))
         }
     }
 
@@ -138,7 +138,7 @@ enum NotificationScheduler {
                       fireDate > now   // that evening is already over: too late to remind
                 else { return nil }
                 return PlannedNotification(id: goodDayPrefix + day.date, date: fireDate,
-                                           title: "Утре е чудесен ден за миене",
+                                           title: String(localized: "Утре е чудесен ден за миене"),
                                            body: goodDayBody(day, placeName: placeName))
             }
         // Python: planned[:maxGoodDays]
@@ -149,17 +149,21 @@ enum NotificationScheduler {
     static func goodDayBody(_ day: DayScore, placeName: String?) -> String {
         var parts: [String] = []
         if let placeName, !placeName.isEmpty {
-            parts.append("Оценка \(day.score) в \(placeName)")
+            parts.append(String(localized: "Оценка \(day.score) в \(placeName)"))
         } else {
-            parts.append("Оценка \(day.score)")
+            parts.append(String(localized: "Оценка \(day.score)"))
         }
         if let hour = day.bestHour {
             // String(format:) works like Python's "%02d" % hour
-            parts.append("най-добре в " + String(format: "%02d:00", hour))
+            parts.append(String(localized: "най-добре в \(String(format: "%02d:00", hour))"))
         }
         if let cleanDays = day.cleanDays, cleanDays > 0 {
-            let atLeast = day.cleanDaysIsMinimum ? "поне " : ""
-            parts.append("колата остава чиста \(atLeast)\(WashClock.days(cleanDays))")
+            let count = WashClock.days(cleanDays)
+            if day.cleanDaysIsMinimum {
+                parts.append(String(localized: "колата остава чиста поне \(count)"))
+            } else {
+                parts.append(String(localized: "колата остава чиста \(count)"))
+            }
         }
         return parts.joined(separator: " · ")
     }
@@ -194,7 +198,7 @@ enum NotificationScheduler {
         guard let fireDate, fireDate > now else { return nil }
 
         return PlannedNotification(id: dirtyID, date: fireDate,
-                                   title: "Колата ти е мръсна",
+                                   title: String(localized: "Колата ти е мръсна"),
                                    body: dirtyBody(days: days, settings: settings, fireDate: fireDate))
     }
 
@@ -213,15 +217,16 @@ enum NotificationScheduler {
                     && settings.weekdays.allows(weekday: calendar.component(.weekday, from: midnight))
             }
         guard let nextGood, let midnight = nextGood.day else {
-            return "Колата вече е мръсна — виж в Washy кога е най-добре да я измиеш"
+            return String(localized: "Колата вече е мръсна — виж в Washy кога е най-добре да я измиеш")
         }
-        return "Колата вече е мръсна — следващият добър ден е \(dayName(midnight, from: fireDate))"
+        let name = dayName(midnight, from: fireDate)
+        return String(localized: "Колата вече е мръсна — следващият добър ден е \(name)")
     }
 
     // "утре", "събота", or "3 януари" when it is a week or more away
     static func dayName(_ day: Date, from moment: Date) -> String {
         switch -WashClock.daysAgo(day, now: moment) {
-        case 1: "утре"
+        case 1: String(localized: "утре")
         case 2...6: WashClock.weekday(day)
         default: day.formatted(Date.FormatStyle(locale: WashClock.locale,
                                                 timeZone: WashClock.timeZone).day().month(.wide))

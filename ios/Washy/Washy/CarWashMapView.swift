@@ -247,10 +247,9 @@ struct CarWashMapView: View {
 
     // "1 автомивка до 10 км" / "38 автомивки до 10 км"
     private var countText: String {
-        let km = Int(CarWashSearch.radius / 1_000)
-        return carWashes.count == 1
-            ? "1 автомивка до \(km) км"
-            : "\(carWashes.count) автомивки до \(km) км"
+        let km = String(Int(CarWashSearch.radius / 1_000))   // a String, so only the count is plural
+        // plural forms ("1 автомивка" / "38 автомивки" / "1 car wash") are in the catalog
+        return String(localized: "\(carWashes.count) автомивки до \(km) км")
     }
 
     // MARK: - Actions

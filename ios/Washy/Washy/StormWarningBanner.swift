@@ -24,12 +24,12 @@ struct StormWarningBanner: View {
     // "Градушка утре около 15:00 — прибери колата на закрито"
     var message: String {
         guard let warning = day.stormWarning else { return "" }
-        let word = WashClock.daysAgo(day.day ?? now, now: now) == 0 ? "днес" : "утре"
-        let time = "около " + String(format: "%02d:00", warning.hour)
+        let word = WashClock.daysAgo(day.day ?? now, now: now) == 0 ? String(localized: "днес") : String(localized: "утре")
+        let time = String(format: "%02d:00", warning.hour)
         if warning.isHail {
-            return "Градушка \(word) \(time) — прибери колата на закрито"
+            return String(localized: "Градушка \(word) около \(time) — прибери колата на закрито")
         }
-        return "Гръмотевична буря \(word) \(time)"
+        return String(localized: "Гръмотевична буря \(word) около \(time)")
     }
 
     private var symbol: String {
@@ -55,7 +55,7 @@ struct StormWarningBanner: View {
                 .strokeBorder(.yellow.opacity(0.7), lineWidth: 1.5))
             // VoiceOver reads the card as one sentence
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Предупреждение: \(message)")
+            .accessibilityLabel(String(localized: "Предупреждение: \(message)"))
         }
     }
 }

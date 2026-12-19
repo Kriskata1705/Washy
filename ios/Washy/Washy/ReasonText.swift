@@ -1,39 +1,39 @@
 import Foundation
 
-// Turns the server's reason codes into Bulgarian sentences.
+// Turns the server's reason codes into sentences (Bulgarian keys, English in Localizable.xcstrings).
 // The server only says WHAT happened ("rain_risk", 88, day 2);
 // how to say it to the user is the app's job.
 extension Reason {
     var text: String {
         switch code {
         case "freezing":
-            return "Твърде студено (\(number(value, digits: 0))°C) – водата замръзва"
+            return String(localized: "Твърде студено (\(number(value, digits: 0))°C) – водата замръзва")
         case "rain_risk":
-            return "\(number(value, digits: 0))% шанс за валеж \(whenText)"
+            return String(localized: "\(number(value, digits: 0))% шанс за валеж \(whenText)")
         case "expected_precipitation_mm":
-            return "Очакват се \(number(value, digits: 1)) мм валеж в следващите дни"
+            return String(localized: "Очакват се \(number(value, digits: 1)) мм валеж в следващите дни")
         case "wet_roads":
-            return "Пътищата са мокри от скорошен валеж"
+            return String(localized: "Пътищата са мокри от скорошен валеж")
         case "salty_roads":
-            return "Солени пътища след скорошен сняг (\(number(value, digits: 1)) см)"
+            return String(localized: "Солени пътища след скорошен сняг (\(number(value, digits: 1)) см)")
         case "snow_ahead":
-            return "Очаква се сняг \(whenText) – пътищата пак ще бъдат осолени"
+            return String(localized: "Очаква се сняг \(whenText) – пътищата пак ще бъдат осолени")
         case "dust":
-            return "Прах от Сахара \(whenText) (\(number(value, digits: 0)) µg/m³)"
+            return String(localized: "Прах от Сахара \(whenText) (\(number(value, digits: 0)) µg/m³)")
         case "pollen":
-            return "Много прашец \(whenText) – лепне по колата"
+            return String(localized: "Много прашец \(whenText) – лепне по колата")
         case "strong_wind":
-            return "Силен вятър – \(number(value, digits: 0)) км/ч"
+            return String(localized: "Силен вятър – \(number(value, digits: 0)) км/ч")
         case "windy":
-            return "Ветровито – \(number(value, digits: 0)) км/ч"
+            return String(localized: "Ветровито – \(number(value, digits: 0)) км/ч")
         case "dry_ahead":
-            return "Сухо време в следващите дни"
+            return String(localized: "Сухо време в следващите дни")
         case "night_wash":
-            return "Нощно миене – колата съхне по-бавно"
+            return String(localized: "Нощно миене – колата съхне по-бавно")
         case "limited_forecast":
-            return "Прогнозата стига само \(number(value, digits: 0)) часа напред"
+            return String(localized: "Прогнозата стига само \(number(value, digits: 0)) часа напред")
         case "too_late_today":
-            return "За днес вече е късно"
+            return String(localized: "За днес вече е късно")
         default:
             // A new code from the server that this app version doesn't know yet
             return code
@@ -62,16 +62,16 @@ extension Reason {
     // daysAhead counts 24-hour blocks from the washing hour: 1 = the first 24 hours
     private var whenText: String {
         switch daysAhead {
-        case nil, 1: "в първите 24 часа"
-        case let n?: "на \(n)-ия ден след миенето"
+        case nil, 1: String(localized: "в първите 24 часа")
+        case let n?: String(localized: "на \(n)-ия ден след миенето")
         }
     }
 
-    // 1.5 -> "1,5" (Bulgarian decimal comma); nil -> "?"
+    // 1.5 -> "1,5" (locale decimal separator); nil -> "?"
     private func number(_ value: Double?, digits: Int) -> String {
         guard let value else { return "?" }
         return value.formatted(
-            .number.precision(.fractionLength(digits)).locale(Locale(identifier: "bg_BG"))
+            .number.precision(.fractionLength(digits)).locale(WashClock.locale)
         )
     }
 }

@@ -79,7 +79,7 @@ struct OnboardingView: View {
     // The shared layout of one page. "@ViewBuilder" lets the caller write
     // several views inside the braces, like children in HTML.
     private func page<Art: View, Buttons: View>(
-        title: String, text: String,
+        title: LocalizedStringKey, text: LocalizedStringKey,   // LocalizedStringKey: literals get translated
         @ViewBuilder art: () -> Art,
         @ViewBuilder buttons: () -> Buttons
     ) -> some View {
@@ -113,7 +113,7 @@ struct OnboardingView: View {
             .accessibilityHidden(true)
     }
 
-    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func primaryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title).frame(maxWidth: .infinity)
         }
@@ -123,7 +123,7 @@ struct OnboardingView: View {
         .disabled(isAsking)
     }
 
-    private func secondaryButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func secondaryButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(title, action: action)
             .controlSize(.large)
             .foregroundStyle(.white.opacity(0.9))

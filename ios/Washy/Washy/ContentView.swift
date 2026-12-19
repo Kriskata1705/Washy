@@ -232,7 +232,7 @@ struct ForecastView: View {
                     .homeCard(cornerRadius: 100)   // a capsule, like "Детайли по часове"
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint("Показва автомивките около \(place.name ?? "теб") на картата")
+                .accessibilityHint("Показва автомивките около \(place.name ?? String(localized: "теб")) на картата")
 
                 // Reminds the user which hours the suggestions come from
                 Label(hours.summary,
@@ -361,9 +361,10 @@ private struct NoGoodDayCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Няма подходящ ден")
                     .font(.headline)
+                // Ternary of two literals: wrap in String(localized:) so each gets translated
                 Text(isLimitedToSomeDays
-                     ? "В дните, в които миеш, времето не е подходящо за миене."
-                     : "Тази седмица времето не е подходящо за миене.")
+                     ? String(localized: "В дните, в които миеш, времето не е подходящо за миене.")
+                     : String(localized: "Тази седмица времето не е подходящо за миене."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -490,13 +491,14 @@ func scoreColor(_ score: Int) -> Color {
     return .red
 }
 
-private let bulgarian = Locale(identifier: "bg_BG")
+// The language the app is shown in (computed, so it is read fresh each time)
+private var appLocale: Locale { WashClock.locale }
 private let sofia = TimeZone(identifier: "Europe/Sofia")!
 
 // "четвъртък, 3 декември"
 func longDate(_ day: DayScore) -> String {
     guard let date = day.day else { return day.date }
-    var style = Date.FormatStyle(locale: bulgarian, timeZone: sofia)
+    var style = Date.FormatStyle(locale: appLocale, timeZone: sofia)
     style = style.weekday(.wide).day().month(.wide)
     return date.formatted(style)
 }
@@ -506,9 +508,9 @@ func shortDate(_ day: DayScore) -> String {
     guard let date = day.day else { return day.date }
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = sofia
-    if calendar.isDateInToday(date) { return "Днес" }
-    if calendar.isDateInTomorrow(date) { return "Утре" }
-    return date.formatted(Date.FormatStyle(locale: bulgarian, timeZone: sofia).weekday(.abbreviated).day().month(.abbreviated))
+    if calendar.isDateInToday(date) { return String(localized: "Днес") }
+    if calendar.isDateInTomorrow(date) { return String(localized: "Утре") }
+    return date.formatted(Date.FormatStyle(locale: appLocale, timeZone: sofia).weekday(.abbreviated).day().month(.abbreviated))
 }
 
 // "Обновено преди 5 мин", "Обновено преди 3 ч", "Обновено вчера"
@@ -516,16 +518,18 @@ func updatedText(_ date: Date, now: Date = .now) -> String {
     // A forecast from the "future" (phone clock slightly behind) counts as "now"
     let shown = min(date, now)
     let relative = shown.formatted(
-        .relative(presentation: .named, unitsStyle: .abbreviated).locale(bulgarian))
-    return "Обновено \(relative)"
+        .relative(presentation: .named, unitsStyle: .abbreviated).locale(appLocale))
+    return String(localized: "Обновено \(relative)")
 }
 
 // "Колата остава чиста поне 5 дни" / "… 1 ден"
 func cleanDaysText(_ day: DayScore) -> String? {
     guard let n = day.cleanDays, n > 0 else { return nil }
-    let unit = n == 1 ? "ден" : "дни"
-    let prefix = day.cleanDaysIsMinimum ? "поне " : ""
-    return "Колата остава чиста \(prefix)\(n) \(unit)"
+    let count = WashClock.days(n)   // "1 ден" / "5 дни" (plural forms in the catalog)
+    if day.cleanDaysIsMinimum {
+        return String(localized: "Колата остава чиста поне \(count)")
+    }
+    return String(localized: "Колата остава чиста \(count)")
 }
 
 // MARK: - Previews
@@ -619,7 +623,7 @@ extension ForecastResponse {
         // Saved 5 hours ago: the update time is shown in orange
         ForecastView(forecast: .preview(coldest: 3, warmest: 9, rainChance: 40, updatedAgo: 5 * 60 * 60),
                      place: .init(name: "Пловдив"),
-                     offlineNote: "Няма връзка — показваме последната запазена прогноза.")
+                     offlineNote: String(localized: "Няма връзка — показваме последната запазена прогноза."))
             .navigationTitle("Washy")
             .navigationBarTitleDisplayMode(.inline)
     }

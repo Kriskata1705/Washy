@@ -132,15 +132,16 @@ private struct WashStatsRow: View {
 
     private var averageText: String {
         guard let average = Cleanliness.averageCleanDays(items) else {
-            return "Средното ще се появи след второто миене"
+            return String(localized: "Средното ще се появи след второто миене")
         }
-        // "4", "3,5" (Bulgarian decimal comma), at most one decimal
+        // "4", "3,5" (decimal comma in Bulgarian), at most one decimal
         let number = average.formatted(.number.precision(.fractionLength(0...1)).locale(WashClock.locale))
-        return "Средно \(number) \(average == 1 ? "ден" : "дни") чиста"
+        if average == 1 { return String(localized: "Средно \(number) ден чиста") }
+        return String(localized: "Средно \(number) дни чиста")
     }
 
     private var countText: String {
-        items.count == 1 ? "1 миене" : "\(items.count) миения"
+        String(localized: "\(items.count) миения")   // plural forms in the catalog
     }
 }
 
@@ -178,7 +179,7 @@ private struct WashHistoryRow: View {
                     .font(.title2.weight(.semibold))
                     .fontDesign(.rounded)
                     .monospacedDigit()
-                Text(item.cleanDays == 1 ? "ден" : "дни")
+                Text(item.cleanDays == 1 ? String(localized: "ден") : String(localized: "дни"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -215,20 +216,20 @@ private struct WashHistoryRow: View {
                                             inGarage: inGarage)
             let level = CleanLevel(percent: percent)
             if item.washedAgainWhileClean {   // for the latest wash: it is still clean
-                return "Сега: \(Int(percent.rounded()))%, \(level.title.lowercased())"
+                return String(localized: "Сега: \(Int(percent.rounded()))%, \(level.title.lowercased())")
             }
-            return "Беше чиста \(days), сега е \(level.title.lowercased())"
+            return String(localized: "Беше чиста \(days), сега е \(level.title.lowercased())")
         }
         if item.washedAgainWhileClean {
-            return "Още беше чиста при следващото миене"
+            return String(localized: "Още беше чиста при следващото миене")
         }
-        return item.cleanDays == 0 ? "Изцапа се още първия ден" : "Остана чиста \(days)"
+        return item.cleanDays == 0 ? String(localized: "Изцапа се още първия ден") : String(localized: "Остана чиста \(days)")
     }
 }
 
 // MARK: - Adding or editing a wash
 
-// Euro amounts the Bulgarian way: "12,50 €"
+// Euro amounts in the app language: "12,50 €" / "€12.50"
 enum WashPriceFormat {
     static func text(_ price: Double) -> String {
         price.formatted(.currency(code: "EUR").locale(WashClock.locale))
@@ -257,7 +258,7 @@ struct WashAddSheet: View {
                     DatePicker("Кога", selection: $date, in: ...Date.now,
                                displayedComponents: [.date, .hourAndMinute])
                         .datePickerStyle(.graphical)
-                        // Bulgarian month names, weeks starting on Monday
+                        // Month names and week start in the app language
                         .environment(\.locale, WashClock.locale)
                         .environment(\.calendar, WashClock.calendar)
                 }
