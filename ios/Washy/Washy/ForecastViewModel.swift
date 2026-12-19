@@ -136,6 +136,9 @@ final class ForecastViewModel {
             offlineNote = nil
             // Remember it for the next time there is no internet
             store.save(SavedForecast(response: forecast, place: newPlace, hours: hours))
+            // Write the hours that just ended (e.g. this morning's rain) into the wash log
+            // first, so the "car is dirty" reminder is planned from up-to-date weather
+            WashTracker.shared.record(forecast.days)
             // New forecast = new good days: plan the reminders again
             await rescheduleNotifications()
         } catch is CancellationError {
@@ -173,7 +176,9 @@ final class ForecastViewModel {
     // Loading failed: an older forecast is better than an error screen,
     // so show the saved one with a note. The error screen only when nothing is saved.
     private func showSavedOrFail(message: String, offlineNote note: String, hours: WashHours) {
-        if let saved = store.load(hours: hours) {
+        // Only a forecast of the place the user picked: showing another city's
+        // forecast under the new city's name would be wrong
+        if let saved = store.load(hours: hours), isForCurrentSelection(saved.place) {
             show(saved)
             offlineNote = note
         } else {

@@ -47,16 +47,18 @@ struct SettingsView: View {
             CitySearchView(model: model)
         }
         // Any notification setting changed: plan the notifications again.
-        // (Hours and weekdays reload the forecast, which reschedules after loading.)
+        // (Hours reload the forecast, which reschedules after loading. Weekdays and
+        // the garage do NOT reload it, so they are part of the fingerprint too.)
         .onChange(of: notificationFingerprint) {
             // Button/onChange actions are not async, so we start a Task
             Task { await model.rescheduleNotifications() }
         }
     }
 
-    // Changes whenever any notification setting changes (one value to watch instead of four)
+    // Changes whenever a setting that the notifications depend on changes
+    // (one value to watch instead of six)
     private var notificationFingerprint: String {
-        "\(notifyGoodDay)/\(notifyGoodDayHour)/\(notifyMinScore)/\(notifyDirty)"
+        "\(notifyGoodDay)/\(notifyGoodDayHour)/\(notifyMinScore)/\(notifyDirty)/\(washWeekdays)/\(parksInGarage)"
     }
 
     // MARK: - Кога мия

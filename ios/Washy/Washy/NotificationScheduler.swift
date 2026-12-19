@@ -215,8 +215,33 @@ enum NotificationScheduler {
         return granted ?? false
     }
 
+    // Reschedules run one at a time, and only the newest one matters.
+    // Without this, two quick calls (e.g. tapping a Stepper 75 -> 80) could mix
+    // their steps at each `await` and leave old reminders behind.
+    // Everything here runs on the main actor (the project's default), so these
+    // two variables are only touched from one place at a time.
+    private static var lastTicket = 0                  // number of the newest call
+    private static var runningJob: Task<Void, Never>?  // the latest queued job
+
     // Removes Washy's pending reminders and plans them again from `days`.
     static func reschedule(days: [DayScore], placeName: String?) async {
+        lastTicket += 1
+        let ticket = lastTicket
+        let previous = runningJob
+        let job = Task {
+            // Wait until the job before this one has fully finished
+            await previous?.value
+            // A newer call came in while we waited: skip, the newer one wins
+            guard ticket == lastTicket else { return }
+            await performReschedule(days: days, placeName: placeName)
+        }
+        runningJob = job
+        await job.value
+    }
+
+    // The real work: read -> remove -> add. Only ever called from `reschedule`,
+    // so two of these never overlap.
+    private static func performReschedule(days: [DayScore], placeName: String?) async {
         let center = UNUserNotificationCenter.current()
         let permission = await center.notificationSettings()
         let allowed: Set<UNAuthorizationStatus> = [.authorized, .provisional]
@@ -268,10 +293,15 @@ enum NotificationScheduler {
     private static func dirtyInput(days: [DayScore], now: Date) -> DirtyInput? {
         let log = WashTracker.shared.log
         guard let wash = log.lastWash else { return nil }   // no wash logged: nothing to say
+        // "Паркирам в гараж" setting: weather dirt counts less (default false)
+        let inGarage = UserDefaults.standard.object(forKey: SettingsKey.parksInGarage) as? Bool
+            ?? SettingsDefault.parksInGarage
         // The same two calls the cleanliness card makes
-        let report = Cleanliness.report(washedAt: wash.date, now: now, weather: log.weather)
+        let report = Cleanliness.report(washedAt: wash.date, now: now, weather: log.weather,
+                                        inGarage: inGarage)
         let prediction = Cleanliness.predict(percent: report.percent, now: now,
-                                             forecast: WeatherHour.all(in: days))
+                                             forecast: WeatherHour.all(in: days),
+                                             inGarage: inGarage)
         return DirtyInput(prediction: prediction,
                           alreadyNotified: dirtyReminderShown(washID: wash.id, now: now))
     }
