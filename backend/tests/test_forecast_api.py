@@ -135,7 +135,7 @@ def test_forecast_days_include_hourly_scores(client):
     first_hour = tomorrow["hours"][0]
     assert set(first_hour) == {
         "hour", "score", "temperature", "precipitation_probability",
-        "precipitation", "wind_speed", "dust",
+        "precipitation", "wind_speed", "dust", "pollen",
     }
     assert all(h["score"] is not None for h in tomorrow["hours"])
     best = tomorrow["hours"][tomorrow["best_hour"]]
@@ -300,3 +300,25 @@ def test_health_returns_503_when_database_is_down(client):
 
     response = client.get("/api/v1/health")
     assert response.status_code == 503
+
+
+def test_storm_warning_json_shape(client, monkeypatch):
+    raw = make_raw_from_today()
+    # Old cached data has no weather codes: every day gets null
+    days = client.get("/api/v1/forecast", params=SOFIA).json()["days"]
+    assert all("storm_warning" in d and d["storm_warning"] is None for d in days)
+
+    # Hail tomorrow at 16:00, a thunderstorm the day after at 13:00
+    raw["hourly"]["weather_code"] = [0] * HOURS_IN_WEEK
+    raw["hourly"]["weather_code"][24 + 16] = 99
+    raw["hourly"]["weather_code"][48 + 13] = 95
+    raw["hourly"]["pollen"] = [None] * HOURS_IN_WEEK
+    monkeypatch.setattr(
+        forecast, "get_forecast_cached", lambda db, lat, lon: CachedForecast(raw, FETCHED_AT)
+    )
+
+    days = client.get("/api/v1/forecast", params=SOFIA).json()["days"]
+
+    assert days[1]["storm_warning"] == {"kind": "hail", "hour": 16}
+    assert days[2]["storm_warning"] == {"kind": "thunderstorm", "hour": 13}
+    assert days[1]["hours"][0]["pollen"] == 0.0

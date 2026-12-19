@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 # --- Tunable settings of the algorithm ---
 WASH_HOURS = range(0, 24)     # candidate hours: all day, for 24/7 car washes
@@ -45,6 +45,26 @@ DUST_MODERATE_PENALTY = 10
 DUST_HIGH = 100           # µg/m³
 DUST_HIGH_PENALTY = 20    # twice strong wind (-10): an episode lasts for days
 
+# Pollen and tree sap (grains/m³ of the worst species, from the Air Quality API).
+# Pollen is sticky: it glues onto a clean car and leaves yellow-green streaks,
+# but unlike Saharan dust it is a thin layer that the next rinse removes, so
+# the penalties stay half of dust's and well below the rain penalties.
+# The limits follow the usual European pollen-level scales: about 50 grains/m³
+# is "moderate/high" for most species (a light film after a day outside), and
+# 200+ is "very high" (birch or grass in full bloom, visibly yellow cars).
+# Same 48-hour window as dust: the first days after washing matter most.
+POLLEN_HOURS = 48
+POLLEN_MODERATE = 50      # grains/m³
+POLLEN_MODERATE_PENALTY = 5
+POLLEN_HIGH = 200         # grains/m³
+POLLEN_HIGH_PENALTY = 10
+
+# Storm warning (WMO weather codes from Open-Meteo). This is a safety warning
+# for the day, not a score penalty: hail can dent the car and a thunderstorm
+# is no time to be out washing. The rain itself is already in the score.
+THUNDERSTORM_CODES = {95}
+HAIL_CODES = {96, 99}  # thunderstorm with slight / heavy hail
+
 # Confidence of a score depends on how many hours of forecast we can see after washing
 HIGH_CONFIDENCE_HOURS = 72    # 3 days ahead: covers ~83% of the lookahead weight
 MEDIUM_CONFIDENCE_HOURS = 24  # at least 1 day ahead
@@ -60,6 +80,9 @@ class HourlyWeather:
     wind_speed: float
     snowfall: float = 0.0  # cm of fresh snow in this hour
     dust: float = 0.0      # Saharan dust near the ground, µg/m³
+    pollen: float = 0.0    # worst pollen species, grains/m³
+    weather_code: int | None = None  # WMO code (95/96/99 = thunderstorm)
+    wind_gusts: float = 0.0          # km/h
 
 
 @dataclass
@@ -89,6 +112,18 @@ class HourScore:
     precipitation: float              # mm
     wind_speed: float                 # km/h
     dust: float                       # µg/m³ (0 when the dust forecast has no value)
+    pollen: float                     # grains/m³ (0 when the pollen forecast has no value)
+
+
+@dataclass
+class StormWarning:
+    """A thunderstorm or hail is forecast on this day (safety warning).
+
+    'kind' is "hail" or "thunderstorm"; 'hour' (0..23) is the first hour of
+    the day it happens.
+    """
+    kind: str
+    hour: int
 
 
 @dataclass
@@ -108,6 +143,8 @@ class DayScore:
     reasons: list[Reason] = field(default_factory=list)
     # Every forecast hour of this day (24 for a full day), for the hourly chart
     hours: list[HourScore] = field(default_factory=list)
+    # Thunderstorm/hail expected on this day (only hours not yet passed), or None
+    storm_warning: StormWarning | None = None
 
 
 def parse_hourly(raw: dict) -> list[HourlyWeather]:
@@ -117,9 +154,10 @@ def parse_hourly(raw: dict) -> list[HourlyWeather]:
     index i in every list belongs to the same hour. zip() walks them together.
     """
     hourly = raw["hourly"]
-    # "snowfall" and "dust" were added later: forecasts cached before that
-    # don't have them, so a missing list counts as "no snow / no dust".
-    # (dust is also null for the days the Air Quality API does not cover.)
+    # "snowfall", "dust", "pollen", "weather_code" and "wind_gusts_10m" were
+    # added later: forecasts cached before that don't have them, so a missing
+    # list counts as "none" until the scheduler refreshes the forecast.
+    # (dust and pollen are also null for days the Air Quality API does not cover.)
     missing = [None] * len(hourly["time"])
     return [
         HourlyWeather(
@@ -131,8 +169,12 @@ def parse_hourly(raw: dict) -> list[HourlyWeather]:
             wind_speed=wind or 0.0,
             snowfall=snowfall or 0.0,
             dust=dust or 0.0,
+            pollen=pollen or 0.0,
+            weather_code=code,
+            wind_gusts=gusts or 0.0,
         )
-        for time, temperature, probability, precipitation, wind, snowfall, dust in zip(
+        for (time, temperature, probability, precipitation, wind, snowfall, dust,
+             pollen, code, gusts) in zip(
             hourly["time"],
             hourly["temperature_2m"],
             hourly["precipitation_probability"],
@@ -140,6 +182,9 @@ def parse_hourly(raw: dict) -> list[HourlyWeather]:
             hourly["wind_speed_10m"],
             hourly.get("snowfall") or missing,
             hourly.get("dust") or missing,
+            hourly.get("pollen") or missing,
+            hourly.get("weather_code") or missing,
+            hourly.get("wind_gusts_10m") or missing,
             strict=True,  # raise an error if the lists have different lengths
         )
     ]
@@ -240,7 +285,17 @@ def score_hour(hours: list[HourlyWeather], index: int) -> tuple[int, list[Reason
         peak_hour = next(i for i, h in enumerate(dust_window) if h.dust == peak_dust)
         reasons.append(Reason("dust", round(peak_dust), days_ahead=peak_hour // 24 + 1))
 
-    # 7) Wind blows dust onto a freshly washed car
+    # 7) Sticky pollen settles on a freshly washed car (same idea as dust)
+    pollen_window = hours[index : index + POLLEN_HOURS]
+    peak_pollen = max(h.pollen for h in pollen_window)
+    if peak_pollen >= POLLEN_MODERATE:
+        score -= POLLEN_HIGH_PENALTY if peak_pollen >= POLLEN_HIGH else POLLEN_MODERATE_PENALTY
+        peak_hour = next(i for i, h in enumerate(pollen_window) if h.pollen == peak_pollen)
+        reasons.append(
+            Reason("pollen", round(peak_pollen), days_ahead=peak_hour // 24 + 1)
+        )
+
+    # 8) Wind blows dust onto a freshly washed car
     if current.wind_speed >= 30:
         score -= 10
         reasons.append(Reason("strong_wind", current.wind_speed))
@@ -309,7 +364,22 @@ def hour_score(weather: HourlyWeather, score: int | None) -> HourScore:
         precipitation=weather.precipitation,
         wind_speed=weather.wind_speed,
         dust=weather.dust,
+        pollen=weather.pollen,
     )
+
+
+def find_storm(day_weather: list[HourlyWeather], now: datetime) -> StormWarning | None:
+    """Warn about hail (first priority) or a thunderstorm on one day.
+
+    Hours that have already ended are skipped, so a storm this morning does not
+    warn in the evening. The current hour still counts (10:00 at 10:30).
+    """
+    upcoming = [h for h in day_weather if h.time + timedelta(hours=1) > now]
+    for kind, codes in (("hail", HAIL_CODES), ("thunderstorm", THUNDERSTORM_CODES)):
+        hit = next((h for h in upcoming if h.weather_code in codes), None)
+        if hit is not None:
+            return StormWarning(kind=kind, hour=hit.time.hour)
+    return None
 
 
 def score_day(
@@ -336,6 +406,7 @@ def score_day(
         for i, h in enumerate(hours)
         if h.time.date() == day
     ]
+    storm_warning = find_storm([h for h in hours if h.time.date() == day], now)
 
     if not candidates:
         # Happens for today when all allowed washing hours have already passed
@@ -345,6 +416,7 @@ def score_day(
             best_hour=None,
             reasons=[Reason("too_late_today")],
             hours=day_hours,
+            storm_warning=storm_warning,
         )
 
     best_index, best_score, best_reasons = candidates[0], -1, []
@@ -369,6 +441,7 @@ def score_day(
             confidence=get_confidence(hours_ahead),
             reasons=best_reasons,
             hours=day_hours,
+            storm_warning=storm_warning,
         )
 
     clean_days, is_minimum = count_clean_days(hours, best_index)
@@ -382,6 +455,7 @@ def score_day(
         confidence=get_confidence(hours_ahead),
         reasons=best_reasons,
         hours=day_hours,
+        storm_warning=storm_warning,
     )
 
 

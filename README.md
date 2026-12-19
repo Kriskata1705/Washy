@@ -63,14 +63,17 @@ the backend starts from 100 and subtracts penalties:
 | Snow ≥ 1 cm in the last 48 hours (salty, slushy roads) | −15 |
 | Snow ≥ 1 cm in the first 48 hours after washing (roads salted again; the snow itself already counts as precipitation above) | −10 |
 | Saharan dust in the first 48 hours ≥ 50 µg/m³ / ≥ 100 µg/m³ | −10 / −20 |
+| Pollen / tree sap in the first 48 hours (worst species) ≥ 50 / ≥ 200 grains/m³ | −5 / −10 |
 | Wind ≥ 20 km/h / ≥ 30 km/h (dust on a clean car) | −5 / −10 |
 | Night hours (slower drying, morning dew) | −5 |
 | Temperature ≤ 0 °C | score is 0 |
 
 The day's score is its best hour (the earliest one on ties). Days past the end of the
 forecast are treated as *unknown*, not as dry, so they get a moderate assumed rain risk.
-Dust comes from a separate API that covers only about 5 days; if it is down or has no value
-for an hour, the score is calculated without dust.
+Dust and pollen come from a separate API that covers only about 5 days (pollen: Europe only);
+if it is down or has no value for an hour, the score is calculated without them.
+Thunderstorms (WMO weather code 95) and hail (96/99) are not a penalty but a safety warning
+on the day (`storm_warning`), counting only hours that have not passed yet.
 Both APIs are asked for the last 2 days too (`past_days=2`), so the "last 6 / 48 hours"
 checks can see last night's rain and yesterday's snow. These past hours are history only:
 the response always starts today and has today + 6 days.
@@ -84,7 +87,7 @@ and is covered by unit tests.
 | **iOS** | Swift, SwiftUI, Observation (`@Observable`), async/await, CoreLocation, MapKit · iOS 26+ |
 | **Backend** | Python 3.14, FastAPI, Pydantic Settings, httpx, APScheduler |
 | **Database** | PostgreSQL 17 (Docker), SQLAlchemy 2, Alembic migrations |
-| **Data** | [Open-Meteo](https://open-meteo.com/) hourly forecast + [Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Saharan dust, optional) |
+| **Data** | [Open-Meteo](https://open-meteo.com/) hourly forecast + [Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Saharan dust and pollen, optional) |
 | **Tests** | pytest |
 
 ## Run it locally
@@ -129,10 +132,11 @@ curl "http://127.0.0.1:8000/api/v1/forecast?lat=42.70&lon=23.32"
       "reasons": [{ "code": "dry_ahead", "value": null, "days_ahead": null }],
       "hours": [
         { "hour": 9, "score": null, "temperature": 3.1, "precipitation_probability": 0,
-          "precipitation": 0.0, "wind_speed": 6.2, "dust": 0.0 },
+          "precipitation": 0.0, "wind_speed": 6.2, "dust": 0.0, "pollen": 0.0 },
         { "hour": 14, "score": 96, "temperature": 8.4, "precipitation_probability": 5,
-          "precipitation": 0.0, "wind_speed": 9.0, "dust": 1.0 }
-      ]
+          "precipitation": 0.0, "wind_speed": 9.0, "dust": 1.0, "pollen": 12.0 }
+      ],
+      "storm_warning": null
     }
   ]
 }
@@ -141,6 +145,8 @@ curl "http://127.0.0.1:8000/api/v1/forecast?lat=42.70&lon=23.32"
 `hours` has every hour of the day (24 entries, abbreviated above) for the app's hourly chart.
 `score` is what washing at that hour would get, or `null` for hours that can't be chosen
 (already past, or outside the allowed washing hours).
+`storm_warning` is `null` or `{"kind": "hail" | "thunderstorm", "hour": 16}`: hail wins when
+both are forecast, and `hour` is the first hour of the day it happens.
 
 Optional query parameters for the user's settings:
 

@@ -93,3 +93,47 @@ def test_both_apis_get_past_days_and_dust_merges_into_past_hours(monkeypatch):
     assert sent_params[weather.AIR_QUALITY_URL]["past_days"] == 2
     assert forecast["hourly"]["time"] == times
     assert forecast["hourly"]["dust"] == [60.0, None, 5.0]
+
+
+# Pollen (same Air Quality call as dust)
+
+
+def test_pollen_is_the_worst_species_per_hour(monkeypatch):
+    air_json = {
+        "hourly": {
+            "time": TIMES,
+            "dust": [1.0, 2.0, 3.0],
+            "alder_pollen": [10.0, None, None],
+            "birch_pollen": [80.0, None, None],
+            "grass_pollen": [5.0, 30.0, None],
+            "mugwort_pollen": [None, None, None],
+            "olive_pollen": [0.0, 1.0, None],
+            # ragweed missing on purpose: counts as null
+        }
+    }
+    sent_params = {}
+
+    def fake_get(url, params, timeout):
+        sent_params[url] = params
+        answer = WEATHER_JSON if url == weather.OPEN_METEO_URL else air_json
+        return httpx.Response(200, json=answer, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(weather.httpx, "get", fake_get)
+
+    forecast = fetch_forecast(42.7, 23.3)
+
+    assert forecast["hourly"]["pollen"] == [80.0, 30.0, None]
+    assert forecast["hourly"]["dust"] == [1.0, 2.0, 3.0]
+    requested = sent_params[weather.AIR_QUALITY_URL]["hourly"].split(",")
+    assert "dust" in requested and "birch_pollen" in requested
+    # Storm data comes from the weather call
+    weather_vars = sent_params[weather.OPEN_METEO_URL]["hourly"].split(",")
+    assert "weather_code" in weather_vars and "wind_gusts_10m" in weather_vars
+
+
+def test_pollen_is_none_when_the_air_quality_api_fails(monkeypatch):
+    monkeypatch.setattr(weather.httpx, "get", make_fake_get(httpx.ConnectError("down")))
+
+    forecast = fetch_forecast(42.7, 23.3)
+
+    assert forecast["hourly"]["pollen"] == [None, None, None]

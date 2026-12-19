@@ -527,3 +527,124 @@ def test_old_cached_forecast_from_yesterday_starts_today():
 
     assert results[0].date == now.date()
     assert len(results) == 6  # what is left of the old 7 days
+
+
+# Pollen
+
+
+def set_pollen(raw: dict, start: int, end: int, value: float) -> dict:
+    """Set the pollen level (worst species) for hours start..end-1."""
+    raw["hourly"].setdefault("pollen", [0.0] * HOURS_IN_WEEK)
+    for i in range(start, end):
+        raw["hourly"]["pollen"][i] = value
+    return raw
+
+
+def test_moderate_pollen_gives_a_small_penalty():
+    raw = set_pollen(make_raw(), 8, 20, 80.0)
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    pollen = next(r for r in reasons if r.code == "pollen")
+    assert pollen.value == 80
+    assert pollen.days_ahead == 1
+    assert score == 100 - 5
+
+
+def test_high_pollen_gives_a_bigger_penalty():
+    # Peak on the second day after washing
+    raw = set_pollen(make_raw(), 8 + 30, 8 + 36, 350.0)
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    pollen = next(r for r in reasons if r.code == "pollen")
+    assert pollen.value == 350
+    assert pollen.days_ahead == 2
+    assert score == 100 - 10
+
+
+def test_low_or_late_pollen_is_ignored():
+    raw = set_pollen(make_raw(), 8, 20, 40.0)           # below moderate
+    raw = set_pollen(raw, 8 + 48, 8 + 60, 500.0)        # after 48 hours
+    score, reasons = score_hour(parse_hourly(raw), index=8)
+
+    assert "pollen" not in [r.code for r in reasons]
+    assert score == 100
+
+
+def test_hour_scores_carry_pollen():
+    raw = set_pollen(make_raw(), 0, 24, 12.5)
+    raw["hourly"]["pollen"][3] = None
+    first_day = score_for(calculate_wash_scores(raw, now=START), 0)
+
+    assert first_day.hours[0].pollen == 12.5
+    assert first_day.hours[3].pollen == 0.0
+
+
+# Storm / hail warning
+
+
+def set_codes(raw: dict, codes: dict[int, int]) -> dict:
+    """Set WMO weather codes {hour_index: code}; the other hours are 0 (clear)."""
+    raw["hourly"]["weather_code"] = [0] * HOURS_IN_WEEK
+    raw["hourly"]["wind_gusts_10m"] = [10.0] * HOURS_IN_WEEK
+    for index, code in codes.items():
+        raw["hourly"]["weather_code"][index] = code
+    return raw
+
+
+def test_no_storm_means_no_warning():
+    results = calculate_wash_scores(set_codes(make_raw(), {}), now=START)
+    assert all(d.storm_warning is None for d in results)
+
+
+def test_thunderstorm_warning_gives_the_first_hour():
+    raw = set_codes(make_raw(), {24 + 15: 95, 24 + 17: 95})
+    results = calculate_wash_scores(raw, now=START)
+
+    warning = results[1].storm_warning
+    assert warning.kind == "thunderstorm"
+    assert warning.hour == 15
+    assert results[0].storm_warning is None
+
+
+def test_hail_wins_over_an_earlier_thunderstorm():
+    raw = set_codes(make_raw(), {48 + 12: 95, 48 + 16: 99, 72 + 9: 96})
+    results = calculate_wash_scores(raw, now=START)
+
+    assert (results[2].storm_warning.kind, results[2].storm_warning.hour) == ("hail", 16)
+    assert (results[3].storm_warning.kind, results[3].storm_warning.hour) == ("hail", 9)
+
+
+def test_storm_earlier_today_does_not_warn():
+    # Thunderstorm 09:00-09:59 today; now is 11:30, so it is over.
+    # A storm in the current hour (11:00) still warns.
+    now = START + timedelta(hours=11, minutes=30)
+    raw = set_codes(make_raw(), {9: 96})
+    assert calculate_wash_scores(raw, now=now)[0].storm_warning is None
+
+    raw = set_codes(make_raw(), {9: 96, 11: 95})
+    warning = calculate_wash_scores(raw, now=now)[0].storm_warning
+    assert (warning.kind, warning.hour) == ("thunderstorm", 11)
+
+
+def test_storm_warning_is_given_even_when_too_late_to_wash_today():
+    raw = set_codes(make_raw(), {22: 95})
+    first_day = calculate_wash_scores(
+        raw, now=START + timedelta(hours=21), allowed_hours=DAYTIME_HOURS
+    )[0]
+
+    assert "too_late_today" in reason_codes(first_day)
+    assert first_day.storm_warning.kind == "thunderstorm"
+
+
+def test_old_cached_forecast_without_pollen_and_storm_data_still_works():
+    raw = make_raw()
+    for key in ("pollen", "weather_code", "wind_gusts_10m"):
+        raw["hourly"].pop(key, None)
+
+    hours = parse_hourly(raw)
+    assert hours[0].pollen == 0.0
+    assert hours[0].weather_code is None
+    assert hours[0].wind_gusts == 0.0
+    results = calculate_wash_scores(raw, now=START)
+    assert results[0].score == 100
+    assert all(d.storm_warning is None for d in results)
